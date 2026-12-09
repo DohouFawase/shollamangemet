@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Api\V1\Parents;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Grades\BulletinResource;
+use App\Http\Resources\Api\V1\Homework\ClassJournalEntryResource;
+use App\Http\Resources\Api\V1\Homework\HomeworkResource;
 use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Finance\Models\PaymentAllocation;
 use App\Models\Domain\Grades\Models\Bulletin;
 use App\Models\Domain\Homework\Models\Homework;
+use App\Models\Domain\Homework\Models\HomeworkAttachment;
+use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
@@ -44,7 +48,7 @@ class ParentPortalController extends Controller
 
     public function resource(Request $request, string $schoolSlug, string $studentId, string $resource): JsonResponse
     {
-        [$link, $student, $enrollment, $school] = $this->authorizeChild($request, $studentId, $resource);
+        [$link, $student, $enrollment, $school] = $this->authorizeChild($request, $studentId, $resource === 'journal' ? 'homework' : $resource);
 
         $data = match ($resource) {
             'grades' => $enrollment->grades()->where('school_id', $school->id)->latest('recorded_at')->get(),
@@ -57,10 +61,10 @@ class ParentPortalController extends Controller
                 ->whereHas('payment', fn ($query) => $query->where('school_id', $school->id))
                 ->with(['payment:id,school_id,reference,amount,currency,status,paid_at', 'fee:id,name,amount,currency,due_at'])
                 ->get(),
-            'homework' => Homework::query()->where('school_id', $school->id)
-                ->where('school_class_id', $enrollment->school_class_id)
-                ->with(['submissions' => fn ($query) => $query->where('enrollment_id', $enrollment->id)])
-                ->orderBy('due_at')->get(),
+            'homework' => $this->parentHomework($school, $studentId, $enrollment),
+            'journal' => ClassJournalEntryResource::collection(ClassJournalEntry::query()->where('school_id', $school->id)
+                ->where('school_class_id', $enrollment->school_class_id)->whereNotNull('published_at')->whereNull('archived_at')
+                ->with(['schoolClass', 'subject'])->latest('studied_on')->get()),
             'documents' => Document::query()->where('school_id', $school->id)
                 ->where('student_id', $student->id)->where('parent_accessible', true)
                 ->get(['id', 'title', 'created_at']),
@@ -68,6 +72,34 @@ class ParentPortalController extends Controller
         };
 
         return response()->json($data);
+    }
+
+    public function downloadHomeworkAttachment(Request $request, string $schoolSlug, string $studentId, string $homeworkId, string $attachmentId)
+    {
+        [, , $enrollment, $school] = $this->authorizeChild($request, $studentId, 'homework');
+        Homework::query()->where('school_id', $school->id)->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')->findOrFail($homeworkId);
+        $attachment = HomeworkAttachment::query()->where('homework_id', $homeworkId)->findOrFail($attachmentId);
+        abort_unless(Storage::disk('local')->exists($attachment->file_path), 404);
+
+        return Storage::disk('local')->download($attachment->file_path, $attachment->original_name);
+    }
+
+    private function parentHomework(School $school, string $studentId, Enrollment $enrollment): array
+    {
+        $homeworks = Homework::query()->where('school_id', $school->id)
+                ->where('school_class_id', $enrollment->school_class_id)
+                ->where('status', 'published')->whereNull('archived_at')
+                ->with(['schoolClass', 'subject', 'attachments', 'submissions' => fn ($query) => $query->where('enrollment_id', $enrollment->id)])
+                ->orderBy('due_at')->get();
+        $data = HomeworkResource::collection($homeworks)->resolve();
+        foreach ($data as &$homework) {
+            foreach ($homework['attachments'] as &$attachment) {
+                $attachment['download_url'] = "/parent/children/{$studentId}/homework/{$homework['id']}/attachments/{$attachment['id']}/download";
+            }
+        }
+
+        return $data;
     }
 
     public function downloadDocument(Request $request, string $schoolSlug, string $studentId, string $documentId)

@@ -81,6 +81,9 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/timetable', [StudentPortalController::class, 'timetable']);
                     Route::get('/homework', [StudentPortalController::class, 'homework']);
                     Route::post('/homework/{homeworkId}/submissions', [StudentPortalController::class, 'submitHomework']);
+                    Route::post('/homework/{homeworkId}/completion', [StudentPortalController::class, 'markHomeworkCompletion']);
+                    Route::get('/homework/{homeworkId}/attachments/{attachmentId}/download', [StudentPortalController::class, 'downloadHomeworkAttachment']);
+                    Route::get('/journal', [StudentPortalController::class, 'journal']);
                     Route::get('/documents', [StudentPortalController::class, 'documents']);
                     Route::get('/documents/{documentId}/download', [StudentPortalController::class, 'downloadDocument']);
                     Route::get('/notifications', [StudentPortalController::class, 'notifications']);

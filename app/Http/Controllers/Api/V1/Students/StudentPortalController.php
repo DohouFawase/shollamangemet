@@ -3,13 +3,19 @@
 namespace App\Http\Controllers\Api\V1\Students;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\V1\Homework\MarkHomeworkCompletionRequest;
 use App\Http\Requests\Api\V1\Homework\SubmitStudentHomeworkRequest;
 use App\Http\Resources\Api\V1\Grades\BulletinResource;
+use App\Http\Resources\Api\V1\Homework\ClassJournalEntryResource;
+use App\Http\Resources\Api\V1\Homework\HomeworkResource;
 use App\Http\Resources\Api\V1\Students\StudentResource;
 use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Grades\Models\Bulletin;
 use App\Models\Domain\Homework\Models\Homework;
+use App\Models\Domain\Homework\Models\HomeworkAttachment;
+use App\Models\Domain\Homework\Models\HomeworkSubmission;
+use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
 use App\Models\Domain\Timetables\Models\Timetable;
@@ -44,7 +50,9 @@ class StudentPortalController extends Controller
                 'pending_homework' => Homework::query()
                     ->where('school_id', $school->id)
                     ->where('school_class_id', $enrollment->school_class_id)
-                    ->whereDoesntHave('submissions', fn ($query) => $query->where('enrollment_id', $enrollment->id))
+                    ->where('status', 'published')->whereNull('archived_at')
+                    ->whereDoesntHave('submissions', fn ($query) => $query->where('enrollment_id', $enrollment->id)
+                        ->where(fn ($submission) => $submission->whereNull('completion_status')->orWhere('completion_status', '!=', 'done')))
                     ->count(),
             ],
             'recent_grades' => (clone $schoolGrades)->latest('recorded_at')->limit(5)->get(),
@@ -117,11 +125,55 @@ class StudentPortalController extends Controller
             return response()->json([]);
         }
 
-        return response()->json(Homework::query()
+        return response()->json(HomeworkResource::collection(Homework::query()
             ->where('school_id', $school->id)
             ->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')
+            ->with(['schoolClass', 'subject', 'attachments'])
             ->with(['submissions' => fn ($query) => $query->where('enrollment_id', $enrollment->id)])
-            ->orderBy('due_at')->get());
+            ->orderBy('due_at')->get()));
+    }
+
+    public function markHomeworkCompletion(MarkHomeworkCompletionRequest $request, string $schoolSlug, string $homeworkId): JsonResponse
+    {
+        [, $enrollment, $school] = $this->context($request);
+        $homework = Homework::query()->where('school_id', $school->id)->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')->whereKey($homeworkId)->firstOrFail();
+        $submission = HomeworkSubmission::query()->firstOrNew(['homework_id' => $homework->id, 'enrollment_id' => $enrollment->id]);
+        if (! $submission->exists) {
+            $submission->status = 'completion_marked';
+        }
+        $submission->completion_status = $request->validated('completion_status');
+        $submission->completion_note = $request->validated('completion_note');
+        $submission->completion_marked_at = now();
+        $submission->save();
+
+        return response()->json([
+            'homework_id' => $homework->id,
+            'completion_status' => $submission->completion_status,
+            'marked_at' => $submission->completion_marked_at,
+        ]);
+    }
+
+    public function journal(Request $request): JsonResponse
+    {
+        [, $enrollment, $school] = $this->context($request);
+
+        return response()->json(ClassJournalEntryResource::collection(ClassJournalEntry::query()
+            ->where('school_id', $school->id)->where('school_class_id', $enrollment->school_class_id)
+            ->whereNotNull('published_at')->whereNull('archived_at')->with(['schoolClass', 'subject'])
+            ->latest('studied_on')->get()));
+    }
+
+    public function downloadHomeworkAttachment(Request $request, string $schoolSlug, string $homeworkId, string $attachmentId)
+    {
+        [, $enrollment, $school] = $this->context($request);
+        Homework::query()->where('school_id', $school->id)->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')->findOrFail($homeworkId);
+        $attachment = HomeworkAttachment::query()->where('homework_id', $homeworkId)->findOrFail($attachmentId);
+        abort_unless(Storage::disk('local')->exists($attachment->file_path), 404);
+
+        return Storage::disk('local')->download($attachment->file_path, $attachment->original_name);
     }
 
     public function submitHomework(SubmitStudentHomeworkRequest $request, string $schoolSlug, string $homeworkId): JsonResponse
@@ -130,6 +182,7 @@ class StudentPortalController extends Controller
         $homework = Homework::query()
             ->where('school_id', $school->id)
             ->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')
             ->whereKey($homeworkId)
             ->firstOrFail();
 
@@ -146,6 +199,8 @@ class StudentPortalController extends Controller
         }
         $submission->status = 'submitted';
         $submission->submitted_at = now();
+        $submission->completion_status = 'done';
+        $submission->completion_marked_at = now();
         $submission->save();
 
         return response()->json($submission, 201);
