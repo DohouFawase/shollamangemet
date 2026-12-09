@@ -80,6 +80,11 @@ class School extends Model
         return $this->hasMany(Subject::class);
     }
 
+    public function teachers(): HasMany
+    {
+        return $this->memberships()->whereHas('teacherProfile');
+    }
+
     public function schoolRooms(): HasMany
     {
         return $this->rooms();
