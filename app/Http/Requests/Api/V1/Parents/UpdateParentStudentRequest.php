@@ -31,6 +31,7 @@ class UpdateParentStudentRequest extends FormRequest
         return array_merge([
             'relationship_type' => ['sometimes', Rule::in(['father', 'mother', 'guardian', 'other'])],
             'relationship_details' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'is_primary_contact' => ['sometimes', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],
             'permissions' => ['sometimes', 'array:grades,bulletins,attendance,finance,homework,documents'],
         ], $permissions);

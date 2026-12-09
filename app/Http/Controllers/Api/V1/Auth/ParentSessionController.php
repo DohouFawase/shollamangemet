@@ -29,6 +29,7 @@ class ParentSessionController extends Controller
             && $user !== null
             && $user->is_active
             && $profile?->status === 'active'
+            && $profile?->portal_enabled
             && $user->hasVerifiedEmail()
             && $linkedChildHasActiveEnrollment
             && Hash::check($request->validated('password'), $user->password);
