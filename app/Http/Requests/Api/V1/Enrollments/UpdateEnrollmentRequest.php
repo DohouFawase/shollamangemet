@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Enrollments;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateEnrollmentRequest extends FormRequest
 {
@@ -22,8 +23,10 @@ class UpdateEnrollmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', 'in:active,completed,transferred,suspended'],
-            'ended_at' => ['nullable', 'date'],
+            'school_class_id' => ['sometimes', 'required', 'uuid'],
+            'reason' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'registration_fee_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000000'],
+            'registration_fee_status' => ['sometimes', Rule::in(['not_recorded', 'pending', 'waived'])],
         ];
     }
 }

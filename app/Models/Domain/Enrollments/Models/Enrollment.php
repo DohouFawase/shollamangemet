@@ -24,6 +24,9 @@ class Enrollment extends Model
 
     protected $fillable = [
         'school_id', 'student_id', 'academic_year_id', 'school_class_id', 'status', 'started_at', 'ended_at',
+        'enrollment_number', 'rejection_reason', 'departure_reason', 'transferred_to_school', 'reviewed_by_user_id',
+        'reviewed_at', 'registration_fee_amount', 'registration_fee_currency', 'registration_fee_status',
+        'medical_information', 'archived_at',
     ];
 
     protected function casts(): array
@@ -69,5 +72,10 @@ class Enrollment extends Model
     public function homeworkSubmissions(): HasMany
     {
         return $this->hasMany(HomeworkSubmission::class);
+    }
+
+    public function documentReviews(): HasMany
+    {
+        return $this->hasMany(EnrollmentDocumentReview::class);
     }
 }

@@ -2,14 +2,12 @@
 
 namespace App\Http\Requests\Api\V1\Enrollments;
 
+use App\Models\Domain\Students\Models\StudentIdentifier;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreEnrollmentRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return $this->user('api')?->can('enrollments.manage') ?? false;
@@ -22,30 +20,32 @@ class StoreEnrollmentRequest extends FormRequest
         }
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    /** @return array<string, array<mixed>> */
     public function rules(): array
     {
         $schoolId = $this->route('school')?->getKey();
+        $existingIdentifierId = $this->input('student_id')
+            ? StudentIdentifier::query()
+                ->where('school_id', $schoolId)
+                ->where('student_id', $this->input('student_id'))
+                ->value('id')
+            : null;
 
         return [
             'student_id' => ['required', 'uuid', Rule::exists('students', 'id')],
             'student_identifier' => [
-                'required', 'string', 'max:80',
-                Rule::unique('school_student_identifiers', 'identifier')->where('school_id', $schoolId),
+                'sometimes', 'nullable', 'string', 'max:80',
+                Rule::unique('school_student_identifiers', 'identifier')->where('school_id', $schoolId)->ignore($existingIdentifierId),
             ],
-            'academic_year_id' => [
-                'required_with:school_class_id', 'nullable', 'uuid', Rule::exists('academic_years', 'id')->where('school_id', $schoolId),
-            ],
+            'academic_year_id' => ['required', 'uuid', Rule::exists('academic_years', 'id')->where('school_id', $schoolId)],
             'school_class_id' => [
                 'nullable', 'uuid', Rule::exists('school_classes', 'id')
                     ->where('school_id', $schoolId)
                     ->where('academic_year_id', $this->input('academic_year_id'))
                     ->where('status', 'active'),
             ],
+            'registration_fee_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000000'],
+            'registration_fee_status' => ['sometimes', Rule::in(['not_recorded', 'pending', 'waived'])],
         ];
     }
 }
