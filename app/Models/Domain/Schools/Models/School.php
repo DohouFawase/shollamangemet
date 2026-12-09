@@ -5,6 +5,7 @@ namespace App\Models\Domain\Schools\Models;
 use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Classes\Models\SchoolRoom;
 use App\Models\Domain\Enrollments\Models\Enrollment;
+use App\Models\Domain\Subjects\Models\Subject;
 use Database\Factories\Domain\Schools\Models\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -72,6 +73,11 @@ class School extends Model
     public function rooms(): HasMany
     {
         return $this->hasMany(SchoolRoom::class);
+    }
+
+    public function subjects(): HasMany
+    {
+        return $this->hasMany(Subject::class);
     }
 
     public function schoolRooms(): HasMany

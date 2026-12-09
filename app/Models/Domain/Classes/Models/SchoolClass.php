@@ -6,6 +6,7 @@ use App\Models\Domain\Academics\Models\AcademicYear;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Schools\Models\SchoolLevel;
 use App\Models\Domain\Schools\Models\SchoolMembership;
+use App\Models\Domain\Subjects\Models\ClassSubject;
 use Database\Factories\Domain\Classes\Models\SchoolClassFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -61,5 +62,15 @@ class SchoolClass extends Model
     public function changesTo(): HasMany
     {
         return $this->hasMany(ClassChange::class, 'to_school_class_id');
+    }
+
+    public function subjectAssignments(): HasMany
+    {
+        return $this->hasMany(ClassSubject::class);
+    }
+
+    public function classSubject(): HasMany
+    {
+        return $this->subjectAssignments();
     }
 }
