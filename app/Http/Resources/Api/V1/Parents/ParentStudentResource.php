@@ -21,6 +21,7 @@ class ParentStudentResource extends JsonResource
             'student_name' => trim(($this->student?->first_name ?? '').' '.($this->student?->last_name ?? '')),
             'relationship_type' => $this->relationship_type,
             'relationship_details' => $this->relationship_details,
+            'is_primary_contact' => $this->is_primary_contact,
             'status' => $this->status,
             'permissions' => $this->permissions
                 ->where('school_id', app(PermissionRegistrar::class)->getPermissionsTeamId())

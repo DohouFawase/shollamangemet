@@ -17,7 +17,13 @@ class ParentStudent extends Model
 
     protected $fillable = [
         'parent_profile_id', 'student_id', 'relationship_type', 'relationship_details', 'status', 'created_by_user_id',
+        'is_primary_contact',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_primary_contact' => 'boolean'];
+    }
 
     public function parentProfile(): BelongsTo
     {

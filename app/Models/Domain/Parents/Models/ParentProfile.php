@@ -15,7 +15,12 @@ class ParentProfile extends Model
     /** @use HasFactory<ParentProfileFactory> */
     use HasFactory, HasUuids;
 
-    protected $fillable = ['user_id', 'status'];
+    protected $fillable = ['user_id', 'status', 'phone', 'address', 'profession', 'portal_enabled'];
+
+    protected function casts(): array
+    {
+        return ['portal_enabled' => 'boolean'];
+    }
 
     public function user(): BelongsTo
     {

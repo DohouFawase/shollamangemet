@@ -33,6 +33,7 @@ class StoreParentStudentRequest extends FormRequest
             'student_id' => ['required', 'uuid', Rule::exists('students', 'id')],
             'relationship_type' => ['required', Rule::in(['father', 'mother', 'guardian', 'other'])],
             'relationship_details' => ['nullable', 'string', 'max:255'],
+            'is_primary_contact' => ['sometimes', 'boolean'],
             'reason' => ['nullable', 'string', 'max:500'],
             'permissions' => ['sometimes', 'array:grades,bulletins,attendance,finance,homework,documents'],
         ], $permissions);

@@ -56,6 +56,7 @@ class ParentStudentController extends Controller
                 [
                     'relationship_type' => $data['relationship_type'],
                     'relationship_details' => $data['relationship_details'] ?? null,
+                    'is_primary_contact' => $data['is_primary_contact'] ?? false,
                     'status' => 'active',
                     'created_by_user_id' => $request->user('api')->getKey(),
                 ],
@@ -65,6 +66,10 @@ class ParentStudentController extends Controller
                 'relationship_type' => $data['relationship_type'],
                 'relationship_details' => $data['relationship_details'] ?? null,
             ]);
+            if ($data['is_primary_contact'] ?? false) {
+                ParentStudent::query()->where('student_id', $student->getKey())->where('id', '!=', $link->getKey())->update(['is_primary_contact' => false]);
+                $link->update(['is_primary_contact' => true]);
+            }
 
             $access->sync($link, $school->getKey(), $data['permissions'] ?? [], $request->user('api'), $data['reason'] ?? null);
             $roleRegistry->syncSchoolRoles($school);
@@ -92,6 +97,12 @@ class ParentStudentController extends Controller
         $data = $request->validated();
         DB::transaction(function () use ($data, $link, $school, $request, $access): void {
             $link->update(collect($data)->only(['relationship_type', 'relationship_details'])->all());
+            if (array_key_exists('is_primary_contact', $data)) {
+                if ($data['is_primary_contact']) {
+                    ParentStudent::query()->where('student_id', $link->student_id)->where('id', '!=', $link->getKey())->update(['is_primary_contact' => false]);
+                }
+                $link->update(['is_primary_contact' => $data['is_primary_contact']]);
+            }
             $access->sync($link, $school->getKey(), $data['permissions'] ?? [], $request->user('api'), $data['reason'] ?? null);
         });
 
