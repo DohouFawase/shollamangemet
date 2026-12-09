@@ -20,4 +20,9 @@ class TimetableSlot extends Model
     {
         return $this->belongsTo(Subject::class);
     }
+
+    public function timetable(): BelongsTo
+    {
+        return $this->belongsTo(Timetable::class);
+    }
 }
