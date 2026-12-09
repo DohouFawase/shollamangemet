@@ -17,7 +17,7 @@ class AcademicPeriod extends Model
 
     protected $fillable = [
         'school_id', 'academic_year_id', 'name', 'type', 'starts_on', 'ends_on', 'grade_entry_deadline',
-        'bulletin_publish_at', 'status', 'closed_at',
+        'bulletin_publish_at', 'annual_weight', 'status', 'closed_at',
     ];
 
     protected function casts(): array
@@ -28,6 +28,7 @@ class AcademicPeriod extends Model
             'grade_entry_deadline' => 'date',
             'bulletin_publish_at' => 'date',
             'closed_at' => 'datetime',
+            'annual_weight' => 'decimal:3',
         ];
     }
 

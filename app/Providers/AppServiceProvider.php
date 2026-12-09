@@ -3,11 +3,15 @@
 namespace App\Providers;
 
 use App\Models\Domain\Enrollments\Models\Enrollment;
+use App\Models\Domain\Grades\Models\Evaluation;
+use App\Models\Domain\Grades\Models\Grade;
 use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\SchoolMembership;
 use App\Models\Domain\Students\Models\Student;
 use App\Models\User;
 use App\Policies\EnrollmentPolicy;
+use App\Observers\Grades\EvaluationObserver;
+use App\Observers\Grades\GradeObserver;
 use App\Policies\ParentStudentPolicy;
 use App\Policies\SchoolMembershipPolicy;
 use App\Policies\StudentPortalPolicy;
@@ -50,6 +54,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Student::class, StudentPortalPolicy::class);
         Gate::policy(ParentStudent::class, ParentStudentPolicy::class);
         Gate::policy(Enrollment::class, EnrollmentPolicy::class);
+        Evaluation::observe(EvaluationObserver::class);
+        Grade::observe(GradeObserver::class);
         Gate::before(fn (User $user): ?bool => $user->isSuperAdmin() ? true : null);
 
         RateLimiter::for('auth', function (Request $request): Limit {

@@ -5,6 +5,7 @@ namespace App\Models\Domain\Schools\Models;
 use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Classes\Models\SchoolRoom;
 use App\Models\Domain\Enrollments\Models\Enrollment;
+use App\Models\Domain\Grades\Models\SchoolGradeSetting;
 use App\Models\Domain\Subjects\Models\Subject;
 use Database\Factories\Domain\Schools\Models\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -38,6 +39,11 @@ class School extends Model
             'temporary_password_change_required' => true,
             'homework_submissions_enabled' => true,
         ]);
+    }
+
+    public function gradeSettings(): HasOne
+    {
+        return $this->hasOne(SchoolGradeSetting::class);
     }
 
     public function enrollments(): HasMany

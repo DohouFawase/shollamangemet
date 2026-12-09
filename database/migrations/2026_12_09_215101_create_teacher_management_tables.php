@@ -18,7 +18,6 @@ return new class extends Migration
             $table->date('hired_on')->nullable();
             $table->date('left_on')->nullable();
             $table->text('notes')->nullable();
-            $table->timestamps();
         });
 
         Schema::create('teacher_availabilities', function (Blueprint $table): void {
@@ -60,7 +59,6 @@ return new class extends Migration
             $table->dropColumn([
                 'phone', 'address', 'qualifications', 'specialties', 'professional_status', 'hired_on', 'left_on', 'notes',
             ]);
-            $table->dropTimestamps();
         });
     }
 };
