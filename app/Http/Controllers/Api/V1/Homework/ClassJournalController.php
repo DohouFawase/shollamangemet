@@ -9,7 +9,6 @@ use App\Http\Resources\Api\V1\Homework\ClassJournalEntryResource;
 use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Homework\Models\ClassJournalEntry;
-use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Subjects\Models\ClassSubject;
 use App\Notifications\ClassWorkPublishedNotification;
@@ -80,7 +79,8 @@ class ClassJournalController extends Controller
     private function ensureTeacherAssignment(Request $request, ClassSubject $assignment): void
     {
         if ($request->user()->hasRole('Teacher')) {
-            abort_unless($assignment->teacherMembership?->user_id === $request->user()->getKey(), 403, 'Cette matière n’est pas affectée à votre compte dans cette classe.');
+            abort_unless($assignment->teacherMembership?->user_id === $request->user()->getKey()
+                && $assignment->teacherMembership?->status === 'active', 403, 'Cette matière n’est pas affectée à votre compte dans cette classe.');
         }
     }
 
@@ -93,7 +93,9 @@ class ClassJournalController extends Controller
                     ->whereColumn('class_subjects.school_id', 'class_journal_entries.school_id')
                     ->whereColumn('class_subjects.school_class_id', 'class_journal_entries.school_class_id')
                     ->whereColumn('class_subjects.subject_id', 'class_journal_entries.subject_id')
-                    ->where('school_memberships.user_id', $request->user()->getKey());
+                    ->where('class_subjects.status', 'active')
+                    ->where('school_memberships.user_id', $request->user()->getKey())
+                    ->where('school_memberships.status', 'active');
             });
         }
     }

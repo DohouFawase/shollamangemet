@@ -49,10 +49,10 @@ class HomeworkResource extends JsonResource
     {
         $studentId = $request->route('studentId');
         if ($request->user('sanctum')?->parentProfile && $studentId) {
-            return "/parent/children/{$studentId}/homework/{$this->id}/attachments/{$attachmentId}/download";
+            return "/api/v1/parent/children/{$studentId}/homework/{$this->id}/attachments/{$attachmentId}/download";
         }
         if ($request->user('sanctum')?->studentProfile) {
-            return "/student/homework/{$this->id}/attachments/{$attachmentId}/download";
+            return "/api/v1/student/homework/{$this->id}/attachments/{$attachmentId}/download";
         }
 
         return url("/api/v1/schools/{$this->school_id}/homework/{$this->id}/attachments/{$attachmentId}");

@@ -10,9 +10,9 @@ use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Finance\Models\PaymentAllocation;
 use App\Models\Domain\Grades\Models\Bulletin;
+use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Homework\Models\Homework;
 use App\Models\Domain\Homework\Models\HomeworkAttachment;
-use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
@@ -88,14 +88,14 @@ class ParentPortalController extends Controller
     private function parentHomework(School $school, string $studentId, Enrollment $enrollment): array
     {
         $homeworks = Homework::query()->where('school_id', $school->id)
-                ->where('school_class_id', $enrollment->school_class_id)
-                ->where('status', 'published')->whereNull('archived_at')
-                ->with(['schoolClass', 'subject', 'attachments', 'submissions' => fn ($query) => $query->where('enrollment_id', $enrollment->id)])
-                ->orderBy('due_at')->get();
+            ->where('school_class_id', $enrollment->school_class_id)
+            ->where('status', 'published')->whereNull('archived_at')
+            ->with(['schoolClass', 'subject', 'attachments', 'submissions' => fn ($query) => $query->where('enrollment_id', $enrollment->id)])
+            ->orderBy('due_at')->get();
         $data = HomeworkResource::collection($homeworks)->resolve();
         foreach ($data as &$homework) {
             foreach ($homework['attachments'] as &$attachment) {
-                $attachment['download_url'] = "/parent/children/{$studentId}/homework/{$homework['id']}/attachments/{$attachment['id']}/download";
+                $attachment['download_url'] = "/api/v1/parent/children/{$studentId}/homework/{$homework['id']}/attachments/{$attachment['id']}/download";
             }
         }
 

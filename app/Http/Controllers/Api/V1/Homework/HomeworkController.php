@@ -10,15 +10,13 @@ use App\Http\Resources\Api\V1\Homework\HomeworkSubmissionResource;
 use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Homework\Models\Homework;
-use App\Models\Domain\Homework\Models\HomeworkAttachment;
-use App\Models\Domain\Homework\Models\HomeworkSubmission;
-use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Subjects\Models\ClassSubject;
 use App\Notifications\ClassWorkPublishedNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -109,7 +107,7 @@ class HomeworkController extends Controller
         foreach ($data['files'] as $file) {
             $path = $file->store("schools/{$school->getKey()}/homework/{$homework->getKey()}", 'local');
             $homework->attachments()->create([
-                'uploaded_by_user_id' => $request->user()->getKey(), 'original_name' => $file->getClientOriginalName(),
+                'uploaded_by_user_id' => $request->user()->getKey(), 'original_name' => Str::limit(basename($file->getClientOriginalName()), 250, ''),
                 'file_path' => $path, 'mime_type' => $file->getMimeType(), 'file_size' => $file->getSize(),
             ]);
         }
@@ -179,7 +177,8 @@ class HomeworkController extends Controller
     private function ensureTeacherAssignment(Request $request, ClassSubject $assignment): void
     {
         if ($request->user()->hasRole('Teacher')) {
-            abort_unless($assignment->teacherMembership?->user_id === $request->user()->getKey(), 403, 'Cette matière n’est pas affectée à votre compte dans cette classe.');
+            abort_unless($assignment->teacherMembership?->user_id === $request->user()->getKey()
+                && $assignment->teacherMembership?->status === 'active', 403, 'Cette matière n’est pas affectée à votre compte dans cette classe.');
         }
     }
 
@@ -188,7 +187,7 @@ class HomeworkController extends Controller
         if ($request->user()->hasRole('Teacher')) {
             $assigned = ClassSubject::query()->where('school_id', $homework->school_id)->where('school_class_id', $homework->school_class_id)
                 ->where('subject_id', $homework->subject_id)->where('status', 'active')
-                ->whereHas('teacherMembership', fn ($query) => $query->where('user_id', $request->user()->getKey()))->exists();
+                ->whereHas('teacherMembership', fn ($query) => $query->where('user_id', $request->user()->getKey())->where('status', 'active'))->exists();
             abort_unless($assigned, 403);
         }
     }
@@ -203,6 +202,7 @@ class HomeworkController extends Controller
                     ->whereColumn('class_subjects.school_class_id', 'homework.school_class_id')
                     ->whereColumn('class_subjects.subject_id', 'homework.subject_id')
                     ->where('class_subjects.status', 'active')
+                    ->where('school_memberships.status', 'active')
                     ->where('school_memberships.user_id', $request->user()->getKey());
             });
         }
