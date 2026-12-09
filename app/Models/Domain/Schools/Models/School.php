@@ -11,7 +11,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'slug', 'status'])]
+#[Fillable([
+    'name', 'slug', 'status', 'logo_path', 'school_type', 'phone', 'email', 'website', 'address_line', 'city',
+    'commune', 'department', 'country', 'director_name', 'director_phone', 'director_email', 'promoter_name',
+    'promoter_phone', 'promoter_email', 'archived_at',
+])]
 class School extends Model
 {
     /** @use HasFactory<SchoolFactory> */
@@ -36,5 +40,10 @@ class School extends Model
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    public function levels(): HasMany
+    {
+        return $this->hasMany(SchoolLevel::class);
     }
 }

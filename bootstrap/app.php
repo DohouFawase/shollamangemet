@@ -21,7 +21,11 @@ return Application::configure(basePath: dirname(__DIR__))
         then: function () {
             Route::middleware('api')
                 ->prefix('api')
-                ->group(base_path('routes/v1/auth.php'));
+                ->group(base_path('routes/v1/auth.php'))
+                ->group(base_path('routes/v1/parent.php'))
+                ->group(base_path('routes/v1/enrollment.php'))
+                ->group(base_path('routes/v1/school.php'))
+                ->group(base_path('routes/v1/student.php'));
 
         },
     )
