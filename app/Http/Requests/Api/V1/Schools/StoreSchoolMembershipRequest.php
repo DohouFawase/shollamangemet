@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\Api\V1\Schools;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class StoreSchoolMembershipRequest extends FormRequest
 {
@@ -12,18 +13,27 @@ class StoreSchoolMembershipRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('email')) {
+            $this->merge(['email' => Str::lower($this->string('email')->toString())]);
+        }
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
         return [
-            //
+            'email' => ['required', 'email:rfc', 'max:255', Rule::exists('users', 'email')],
+            'roles' => ['sometimes', 'array'],
+            'roles.*' => ['required', 'string', 'distinct', Rule::in(array_keys(config('school.school_roles')))],
         ];
     }
 }

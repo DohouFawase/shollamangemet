@@ -2,8 +2,9 @@
 
 namespace App\Http\Requests\Api\V1\Parents;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Support\AccessControl\ParentStudentAccessService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateParentStudentRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class UpdateParentStudentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user('api')?->can('parents.manage') ?? false;
     }
 
     /**
@@ -22,8 +23,16 @@ class UpdateParentStudentRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            //
-        ];
+        $permissions = [];
+        foreach (ParentStudentAccessService::PERMISSIONS as $permission) {
+            $permissions["permissions.{$permission}"] = ['sometimes', 'boolean'];
+        }
+
+        return array_merge([
+            'relationship_type' => ['sometimes', Rule::in(['father', 'mother', 'guardian', 'other'])],
+            'relationship_details' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'reason' => ['nullable', 'string', 'max:500'],
+            'permissions' => ['sometimes', 'array:grades,bulletins,attendance,finance,homework,documents'],
+        ], $permissions);
     }
 }

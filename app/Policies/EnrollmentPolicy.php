@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class EnrollmentPolicy
 {
@@ -13,7 +13,7 @@ class EnrollmentPolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return app(PermissionRegistrar::class)->getPermissionsTeamId() !== null && $user->can('enrollments.manage');
     }
 
     /**
@@ -21,7 +21,8 @@ class EnrollmentPolicy
      */
     public function view(User $user, Enrollment $enrollment): bool
     {
-        return false;
+        return $enrollment->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('enrollments.view');
     }
 
     /**
@@ -29,7 +30,7 @@ class EnrollmentPolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        return app(PermissionRegistrar::class)->getPermissionsTeamId() !== null && $user->can('enrollments.manage');
     }
 
     /**
@@ -37,7 +38,8 @@ class EnrollmentPolicy
      */
     public function update(User $user, Enrollment $enrollment): bool
     {
-        return false;
+        return $enrollment->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('enrollments.manage');
     }
 
     /**

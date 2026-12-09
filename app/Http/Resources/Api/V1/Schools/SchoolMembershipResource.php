@@ -14,6 +14,17 @@ class SchoolMembershipResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'school_id' => $this->school_id,
+            'user' => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
+                'email' => $this->user->email,
+            ],
+            'status' => $this->status,
+            'joined_at' => $this->joined_at,
+            'roles' => $this->user->getRoleNames(),
+        ];
     }
 }

@@ -14,6 +14,10 @@ class BulletinResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'published_at' => $this->published_at,
+            'download_available' => $this->file_path !== null,
+        ];
     }
 }

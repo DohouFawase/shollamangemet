@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Api\V1\Enrollments;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateEnrollmentRequest extends FormRequest
@@ -12,7 +11,7 @@ class UpdateEnrollmentRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user('api')?->can('enrollments.manage') ?? false;
     }
 
     /**
@@ -23,7 +22,8 @@ class UpdateEnrollmentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'status' => ['required', 'in:active,completed,transferred,suspended'],
+            'ended_at' => ['nullable', 'date'],
         ];
     }
 }
