@@ -1,0 +1,67 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Auth\StudentSessionController;
+use App\Http\Controllers\Api\V1\Students\StudentAccountController;
+use App\Http\Controllers\Api\V1\Students\StudentPortalController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API v1 - School Platform
+|--------------------------------------------------------------------------
+| Déclarer ici les routes par module.
+| Enregistrer ce fichier dans bootstrap/app.php via withRouting()
+| ou l'inclure depuis routes/api.php selon la version de Laravel.
+*/
+
+Route::prefix('v1')->group(function (): void {
+
+    Route::middleware('auth:api')->group(function (): void {
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:students.manage,api'])
+            ->group(function (): void {
+                Route::post('/students', [StudentAccountController::class, 'store']);
+                Route::patch('/students/{studentId}/account-status', [StudentAccountController::class, 'setStatus']);
+            });
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:students.view,api'])
+            ->group(function (): void {
+                Route::get('/students/{studentId}/login-history', [StudentAccountController::class, 'loginHistory']);
+            });
+
+    });
+
+    Route::domain('{schoolSlug}.'.config('school.tenant_base_domain'))
+        ->middleware('school.subdomain')
+        ->group(function (): void {
+
+            Route::middleware('auth:sanctum')->prefix('/student')->group(function (): void {
+                Route::put('/password', [StudentSessionController::class, 'updatePassword']);
+                Route::post('/logout', [StudentSessionController::class, 'destroy']);
+                Route::get('/sessions', [StudentSessionController::class, 'sessions']);
+                Route::delete('/sessions/{tokenId}', [StudentSessionController::class, 'revokeSession']);
+                Route::get('/login-history', [StudentSessionController::class, 'loginHistory']);
+
+                Route::middleware('student.password.changed')->group(function (): void {
+                    Route::get('/dashboard', [StudentPortalController::class, 'dashboard']);
+                    Route::get('/profile', [StudentPortalController::class, 'profile']);
+                    Route::get('/grades', [StudentPortalController::class, 'grades']);
+                    Route::get('/bulletins', [StudentPortalController::class, 'bulletins']);
+                    Route::get('/bulletins/{bulletinId}/download', [StudentPortalController::class, 'downloadBulletin']);
+                    Route::get('/attendance', [StudentPortalController::class, 'attendance']);
+                    Route::get('/timetable', [StudentPortalController::class, 'timetable']);
+                    Route::get('/homework', [StudentPortalController::class, 'homework']);
+                    Route::post('/homework/{homeworkId}/submissions', [StudentPortalController::class, 'submitHomework']);
+                    Route::get('/documents', [StudentPortalController::class, 'documents']);
+                    Route::get('/documents/{documentId}/download', [StudentPortalController::class, 'downloadDocument']);
+                    Route::get('/notifications', [StudentPortalController::class, 'notifications']);
+                });
+            });
+
+            Route::middleware('auth:sanctum')->prefix('/parent')->group(function (): void {
+                Route::post('/logout', [StudentSessionController::class, 'destroy']);
+            });
+        });
+});

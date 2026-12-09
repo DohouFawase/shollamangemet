@@ -20,10 +20,6 @@ class ResolveSchoolContext
         }
 
         $user = $request->user('api');
-        if ($school->status !== 'active' && ! $user->isSuperAdmin()) {
-            abort(403, 'This school is inactive.');
-        }
-
         $membership = $school->memberships()
             ->where('user_id', $user->getKey())
             ->where('status', 'active')
@@ -35,6 +31,11 @@ class ResolveSchoolContext
 
         app(PermissionRegistrar::class)->setPermissionsTeamId($school->getKey());
         $user->unsetRelation('roles')->unsetRelation('permissions');
+
+        if ($school->status !== 'active' && ! $user->isSuperAdmin() && ! $user->can('schools.update')) {
+            app(PermissionRegistrar::class)->setPermissionsTeamId(null);
+            abort(403, 'This school is inactive.');
+        }
 
         $request->attributes->set('current_school', $school);
 

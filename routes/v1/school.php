@@ -1,0 +1,73 @@
+<?php
+
+use App\Http\Controllers\Api\V1\Academics\SchoolAcademicYearController;
+use App\Http\Controllers\Api\V1\Schools\SchoolAuthSettingsController;
+use App\Http\Controllers\Api\V1\Schools\SchoolController;
+use App\Http\Controllers\Api\V1\Schools\SchoolLevelController;
+use App\Http\Controllers\Api\V1\Schools\SchoolMembershipController;
+use Illuminate\Support\Facades\Route;
+use App\Http\Resources\Api\V1\Identity\UserResource;
+use Illuminate\Http\Request;
+/*
+|--------------------------------------------------------------------------
+| API v1 - School Platform
+|--------------------------------------------------------------------------
+| Déclarer ici les routes par module.
+| Enregistrer ce fichier dans bootstrap/app.php via withRouting()
+| ou l'inclure depuis routes/api.php selon la version de Laravel.
+*/
+
+Route::prefix('v1')->group(function (): void {
+
+    Route::middleware('auth:api')->group(function (): void {
+        Route::get('/schools', [SchoolController::class, 'index']);
+        Route::post('/schools', [SchoolController::class, 'store']);
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context'])
+            ->scopeBindings()
+            ->group(function (): void {
+                Route::get('/', [SchoolController::class, 'show'])->middleware('permission:schools.view,api');
+                Route::get('/dashboard', [SchoolController::class, 'dashboard'])->middleware('permission:schools.view,api');
+                Route::patch('/', [SchoolController::class, 'update'])->middleware('permission:schools.update,api');
+                Route::patch('/status', [SchoolController::class, 'setStatus'])->middleware('permission:schools.update,api');
+                Route::delete('/', [SchoolController::class, 'archive'])->middleware('permission:schools.delete,api');
+                Route::get('/levels', [SchoolLevelController::class, 'index'])->middleware('permission:schools.view,api');
+                Route::post('/levels', [SchoolLevelController::class, 'store'])->middleware('permission:schools.update,api');
+                Route::patch('/levels/{levelId}', [SchoolLevelController::class, 'update'])->middleware('permission:schools.update,api');
+                Route::delete('/levels/{levelId}', [SchoolLevelController::class, 'destroy'])->middleware('permission:schools.update,api');
+                Route::get('/academic-years', [SchoolAcademicYearController::class, 'index'])->middleware('permission:academics.years.view,api');
+                Route::post('/academic-years', [SchoolAcademicYearController::class, 'store'])->middleware('permission:academics.years.create,api');
+                Route::get('/academic-years/{id}', [SchoolAcademicYearController::class, 'show'])->middleware('permission:academics.years.view,api');
+                Route::patch('/academic-years/{id}', [SchoolAcademicYearController::class, 'update'])->middleware('permission:academics.years.update,api');
+                Route::delete('/academic-years/{id}', [SchoolAcademicYearController::class, 'destroy'])->middleware('permission:academics.years.close,api');
+            });
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:memberships.manage,api'])
+            ->scopeBindings()
+            ->group(function (): void {
+                Route::get('/memberships', [SchoolMembershipController::class, 'index']);
+                Route::post('/memberships', [SchoolMembershipController::class, 'store']);
+                Route::patch('/memberships/{membership}', [SchoolMembershipController::class, 'update']);
+                Route::delete('/memberships/{membership}', [SchoolMembershipController::class, 'destroy']);
+            });
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:schools.update,api'])
+            ->group(function (): void {
+                Route::get('/auth-settings', [SchoolAuthSettingsController::class, 'show']);
+                Route::patch('/auth-settings', [SchoolAuthSettingsController::class, 'update']);
+            });
+
+
+
+    Route::middleware('auth:api')->group(function (): void {
+        Route::get('/me', fn (Request $request) => UserResource::make($request->user()));
+        Route::get('/schools', [SchoolController::class, 'index']);
+        Route::post('/schools', [SchoolController::class, 'store']);
+
+    });
+    });
+
+});
