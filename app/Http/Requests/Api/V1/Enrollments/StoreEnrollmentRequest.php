@@ -38,10 +38,13 @@ class StoreEnrollmentRequest extends FormRequest
                 Rule::unique('school_student_identifiers', 'identifier')->where('school_id', $schoolId),
             ],
             'academic_year_id' => [
-                'nullable', 'uuid', Rule::exists('academic_years', 'id')->where('school_id', $schoolId),
+                'required_with:school_class_id', 'nullable', 'uuid', Rule::exists('academic_years', 'id')->where('school_id', $schoolId),
             ],
             'school_class_id' => [
-                'nullable', 'uuid', Rule::exists('school_classes', 'id')->where('school_id', $schoolId),
+                'nullable', 'uuid', Rule::exists('school_classes', 'id')
+                    ->where('school_id', $schoolId)
+                    ->where('academic_year_id', $this->input('academic_year_id'))
+                    ->where('status', 'active'),
             ],
         ];
     }

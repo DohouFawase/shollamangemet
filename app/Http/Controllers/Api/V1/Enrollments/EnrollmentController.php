@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Enrollments\StoreEnrollmentRequest;
 use App\Http\Requests\Api\V1\Enrollments\UpdateEnrollmentRequest;
 use App\Http\Resources\Api\V1\Enrollments\EnrollmentResource;
+use App\Models\Domain\Academics\Models\AcademicYear;
+use App\Models\Domain\Classes\Models\ClassChange;
+use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
@@ -29,7 +32,23 @@ class EnrollmentController extends Controller
         );
 
         $identifier = Str::upper(trim($data['student_identifier']));
-        $enrollment = DB::transaction(function () use ($data, $school, $student, $identifier): Enrollment {
+        $enrollment = DB::transaction(function () use ($data, $school, $student, $identifier, $request): Enrollment {
+            $schoolClass = null;
+            if (isset($data['school_class_id'])) {
+                $academicYear = AcademicYear::query()->where('school_id', $school->getKey())->findOrFail($data['academic_year_id']);
+                abort_if($academicYear->status === 'closed', 409, 'L’année scolaire est clôturée.');
+                $schoolClass = SchoolClass::query()->where('school_id', $school->getKey())
+                    ->where('academic_year_id', $data['academic_year_id'])
+                    ->where('status', 'active')
+                    ->whereKey($data['school_class_id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
+                $activeCount = Enrollment::query()->where('school_id', $school->getKey())
+                    ->where('academic_year_id', $schoolClass->academic_year_id)
+                    ->where('school_class_id', $schoolClass->getKey())
+                    ->where('status', 'active')->count();
+                abort_if($schoolClass->capacity !== null && $activeCount >= $schoolClass->capacity, 409, 'La capacité maximale de cette classe est atteinte.');
+            }
             $enrollment = Enrollment::create([
                 'school_id' => $school->id,
                 'student_id' => $student->id,
@@ -43,6 +62,18 @@ class EnrollmentController extends Controller
                 ['school_id' => $school->id, 'student_id' => $student->id],
                 ['identifier' => $identifier, 'is_active' => true],
             );
+
+            if ($schoolClass !== null) {
+                ClassChange::query()->create([
+                    'school_id' => $school->getKey(),
+                    'academic_year_id' => $schoolClass->academic_year_id,
+                    'enrollment_id' => $enrollment->getKey(),
+                    'to_school_class_id' => $schoolClass->getKey(),
+                    'to_class_name' => $schoolClass->name,
+                    'reason' => 'Affectation lors de l’inscription.',
+                    'changed_by_user_id' => $request->user()->getKey(),
+                ]);
+            }
 
             return $enrollment;
         });

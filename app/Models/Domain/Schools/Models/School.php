@@ -2,6 +2,8 @@
 
 namespace App\Models\Domain\Schools\Models;
 
+use App\Models\Domain\Classes\Models\SchoolClass;
+use App\Models\Domain\Classes\Models\SchoolRoom;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use Database\Factories\Domain\Schools\Models\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -42,8 +44,43 @@ class School extends Model
         return $this->hasMany(Enrollment::class);
     }
 
+    public function enrollment(): HasMany
+    {
+        return $this->enrollments();
+    }
+
     public function levels(): HasMany
     {
         return $this->hasMany(SchoolLevel::class);
+    }
+
+    public function classes(): HasMany
+    {
+        return $this->hasMany(SchoolClass::class);
+    }
+
+    public function schoolClasses(): HasMany
+    {
+        return $this->classes();
+    }
+
+    public function schoolClass(): HasMany
+    {
+        return $this->classes();
+    }
+
+    public function rooms(): HasMany
+    {
+        return $this->hasMany(SchoolRoom::class);
+    }
+
+    public function schoolRooms(): HasMany
+    {
+        return $this->rooms();
+    }
+
+    public function schoolRoom(): HasMany
+    {
+        return $this->rooms();
     }
 }
