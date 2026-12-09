@@ -2,6 +2,7 @@
 
 namespace App\Models\Domain\Enrollments\Models;
 
+use App\Models\Domain\Academics\Models\AcademicYear;
 use App\Models\Domain\Attendance\Models\Attendance;
 use App\Models\Domain\Classes\Models\SchoolClass;
 use App\Models\Domain\Grades\Models\Bulletin;
@@ -27,7 +28,7 @@ class Enrollment extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'ended_at' => 'datetime'];
+        return ['started_at' => 'datetime', 'ended_at' => 'datetime', 'archived_at' => 'datetime', 'medical_information' => 'array'];
     }
 
     public function school(): BelongsTo
@@ -43,6 +44,11 @@ class Enrollment extends Model
     public function schoolClass(): BelongsTo
     {
         return $this->belongsTo(SchoolClass::class);
+    }
+
+    public function academicYear(): BelongsTo
+    {
+        return $this->belongsTo(AcademicYear::class);
     }
 
     public function grades(): HasMany

@@ -37,6 +37,8 @@ class StudentAccountController extends Controller
                 'first_name' => $validated['first_name'],
                 'last_name' => $validated['last_name'],
                 'date_of_birth' => $validated['date_of_birth'] ?? null,
+                'gender' => $validated['gender'] ?? null,
+                'birth_place' => $validated['birth_place'] ?? null,
             ]);
 
             $user = User::create([
@@ -59,10 +61,11 @@ class StudentAccountController extends Controller
                 'status' => 'active',
                 'started_at' => now(),
             ]);
+            $identifier = $validated['student_identifier'] ?? $this->generateIdentifier($school);
             StudentIdentifier::create([
                 'school_id' => $school->getKey(),
                 'student_id' => $student->getKey(),
-                'identifier' => mb_strtoupper(trim($validated['student_identifier'])),
+                'identifier' => $identifier,
                 'is_active' => true,
             ]);
 
@@ -85,10 +88,19 @@ class StudentAccountController extends Controller
         return response()->json([
             'student' => StudentResource::make($student),
             'enrollment' => $student->enrollments()->where('school_id', $school->getKey())->first(),
-            'student_identifier' => mb_strtoupper(trim($validated['student_identifier'])),
+            'student_identifier' => $student->schoolIdentifiers()->where('school_id', $school->getKey())->value('identifier'),
             'temporary_password' => $temporaryPassword,
             'message' => 'The temporary password is shown once. Share it with the student through a secure channel.',
         ], 201);
+    }
+
+    private function generateIdentifier(School $school): string
+    {
+        do {
+            $identifier = 'ELV-'.now()->format('Y').'-'.Str::upper(Str::random(8));
+        } while (StudentIdentifier::query()->where('school_id', $school->getKey())->where('identifier', $identifier)->exists());
+
+        return $identifier;
     }
 
     public function setStatus(Request $request, School $school, string $studentId): JsonResponse

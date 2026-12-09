@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\Auth\StudentSessionController;
 use App\Http\Controllers\Api\V1\Students\StudentAccountController;
+use App\Http\Controllers\Api\V1\Students\StudentController;
 use App\Http\Controllers\Api\V1\Students\StudentPortalController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,10 +20,36 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth:api')->group(function (): void {
 
         Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:students.view,api'])
+            ->group(function (): void {
+                Route::get('/students', [StudentController::class, 'index']);
+                Route::get('/students/{studentId}', [StudentController::class, 'show']);
+                Route::get('/students/{studentId}/history', [StudentController::class, 'history']);
+                Route::get('/students/{studentId}/photo', [StudentController::class, 'downloadPhoto']);
+                Route::get('/students/{studentId}/documents', [StudentController::class, 'documents']);
+                Route::get('/students/{studentId}/documents/{documentId}', [StudentController::class, 'downloadDocument']);
+            });
+
+        Route::prefix('/schools/{school}')
             ->middleware(['school.context', 'permission:students.manage,api'])
             ->group(function (): void {
                 Route::post('/students', [StudentAccountController::class, 'store']);
+                Route::patch('/students/{studentId}', [StudentController::class, 'update']);
+                Route::delete('/students/{studentId}', [StudentController::class, 'archive']);
+                Route::post('/students/{studentId}/documents', [StudentController::class, 'uploadDocument']);
                 Route::patch('/students/{studentId}/account-status', [StudentAccountController::class, 'setStatus']);
+            });
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:students.medical.view,api'])
+            ->group(function (): void {
+                Route::get('/students/{studentId}/medical-information', [StudentController::class, 'medicalInformation']);
+            });
+
+        Route::prefix('/schools/{school}')
+            ->middleware(['school.context', 'permission:students.medical.manage,api'])
+            ->group(function (): void {
+                Route::patch('/students/{studentId}/medical-information', [StudentController::class, 'updateMedicalInformation']);
             });
 
         Route::prefix('/schools/{school}')

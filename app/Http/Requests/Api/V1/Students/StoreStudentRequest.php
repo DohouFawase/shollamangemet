@@ -32,9 +32,11 @@ class StoreStudentRequest extends FormRequest
             'first_name' => ['required', 'string', 'max:100'],
             'last_name' => ['required', 'string', 'max:100'],
             'date_of_birth' => ['nullable', 'date', 'before:today'],
+            'gender' => ['sometimes', 'nullable', Rule::in(['female', 'male', 'other', 'undisclosed'])],
+            'birth_place' => ['sometimes', 'nullable', 'string', 'max:150'],
             'email' => ['required', 'email:rfc', 'max:255', 'unique:users,email'],
             'student_identifier' => [
-                'required', 'string', 'max:80',
+                'sometimes', 'nullable', 'string', 'max:80',
                 Rule::unique('school_student_identifiers', 'identifier')->where('school_id', $schoolId),
             ],
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Models\Domain\Students\Models;
 
+use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Parents\Models\ParentStudent;
 use Database\Factories\Domain\Students\Models\StudentFactory;
@@ -16,7 +17,7 @@ class Student extends Model
     /** @use HasFactory<StudentFactory> */
     use HasFactory, HasUuids;
 
-    protected $fillable = ['first_name', 'last_name', 'date_of_birth'];
+    protected $fillable = ['first_name', 'last_name', 'date_of_birth', 'gender', 'birth_place', 'photo_path'];
 
     protected function casts(): array
     {
@@ -41,5 +42,10 @@ class Student extends Model
     public function schoolIdentifiers(): HasMany
     {
         return $this->hasMany(StudentIdentifier::class);
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(Document::class);
     }
 }

@@ -14,7 +14,7 @@ class Document extends Model
     /** @use HasFactory<DocumentFactory> */
     use HasFactory, HasUuids;
 
-    protected $fillable = ['school_id', 'student_id', 'title', 'file_path', 'parent_accessible', 'student_accessible'];
+    protected $fillable = ['school_id', 'student_id', 'title', 'category', 'file_path', 'parent_accessible', 'student_accessible'];
 
     protected function casts(): array
     {
