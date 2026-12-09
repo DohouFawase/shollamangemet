@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Domain\Attendance\Models\Attendance;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class AttendancePolicy
 {
@@ -13,7 +13,7 @@ class AttendancePolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('attendance.view') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
     /**
@@ -21,7 +21,8 @@ class AttendancePolicy
      */
     public function view(User $user, Attendance $attendance): bool
     {
-        return false;
+        return $attendance->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('attendance.view');
     }
 
     /**
@@ -29,7 +30,7 @@ class AttendancePolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->can('attendance.record') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
     /**
@@ -37,7 +38,8 @@ class AttendancePolicy
      */
     public function update(User $user, Attendance $attendance): bool
     {
-        return false;
+        return $attendance->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('attendance.update');
     }
 
     /**

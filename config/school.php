@@ -82,7 +82,7 @@ return [
             'enrollments.view', 'enrollments.manage', 'enrollments.update', 'enrollments.transfer', 'enrollments.validate', 'enrollments.reject',
             'grades.evaluations.view', 'grades.evaluations.manage', 'grades.record', 'grades.view', 'grades.validate',
             'bulletins.view', 'bulletins.generate', 'bulletins.validate', 'bulletins.publish',
-            'attendance.view', 'attendance.record', 'attendance.manage', 'attendance.validate',
+            'attendance.view', 'attendance.record', 'attendance.manage', 'attendance.update', 'attendance.justify', 'attendance.validate',
             'timetables.view', 'timetables.manage', 'timetables.publish',
             'homework.view', 'homework.create', 'homework.review',
             'documents.view', 'documents.manage', 'documents.validate',
@@ -121,7 +121,7 @@ return [
             'teachers.view', 'teachers.create', 'staff.view',
             'academics.years.view', 'academics.periods.view', 'classes.view', 'subjects.view',
             'enrollments.view', 'enrollments.create', 'enrollments.manage', 'enrollments.validate',
-            'attendance.view', 'documents.view', 'documents.upload', 'documents.download', 'documents.manage',
+            'attendance.view', 'attendance.record', 'attendance.justify', 'attendance.validate', 'documents.view', 'documents.upload', 'documents.download', 'documents.manage',
             'reports.academic.view', 'reports.export',
         ],
         'Student' => [
