@@ -3,64 +3,65 @@
 namespace App\Policies;
 
 use App\Models\Domain\Parents\Models\ParentStudent;
+use App\Models\Domain\Students\Models\Student;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class ParentStudentPolicy
 {
-    /**
-     * Determine whether the user can view any models.
-     */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('parents.manage') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
-    /**
-     * Determine whether the user can view the model.
-     */
-    public function view(User $user, ParentStudent $parentStudent): bool
+    public function create(User $user, ?Student $student = null): bool
     {
-        return false;
+        $schoolId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+
+        return $schoolId !== null
+            && $user->can('parents.manage')
+            && ($student === null || $student->enrollments()->where('school_id', $schoolId)->where('status', 'active')->exists());
     }
 
-    /**
-     * Determine whether the user can create models.
-     */
-    public function create(User $user): bool
+    public function update(User $user, ParentStudent $link): bool
     {
-        return false;
+        return $this->manageLink($user, $link);
     }
 
-    /**
-     * Determine whether the user can update the model.
-     */
-    public function update(User $user, ParentStudent $parentStudent): bool
+    public function delete(User $user, ParentStudent $link): bool
     {
-        return false;
+        return $this->manageLink($user, $link);
     }
 
-    /**
-     * Determine whether the user can delete the model.
-     */
-    public function delete(User $user, ParentStudent $parentStudent): bool
+    public function viewHistory(User $user, ParentStudent $link): bool
     {
-        return false;
+        return $this->manageLink($user, $link);
     }
 
-    /**
-     * Determine whether the user can restore the model.
-     */
-    public function restore(User $user, ParentStudent $parentStudent): bool
+    public function viewChildResource(User $user, ParentStudent $link, string $permission): bool
     {
-        return false;
+        $schoolId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+        $parentProfile = $user->parentProfile;
+
+        return $schoolId !== null
+            && $user->is_active
+            && $user->tokenCan('parent:portal')
+            && $parentProfile?->status === 'active'
+            && $link->parent_profile_id === $parentProfile->getKey()
+            && $link->status === 'active'
+            && $link->allows($permission, (string) $schoolId)
+            && $link->student?->enrollments()
+                ->where('school_id', $schoolId)
+                ->where('status', 'active')
+                ->exists();
     }
 
-    /**
-     * Determine whether the user can permanently delete the model.
-     */
-    public function forceDelete(User $user, ParentStudent $parentStudent): bool
+    private function manageLink(User $user, ParentStudent $link): bool
     {
-        return false;
+        $schoolId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+
+        return $schoolId !== null
+            && $user->can('parents.manage')
+            && $link->student?->enrollments()->where('school_id', $schoolId)->where('status', 'active')->exists();
     }
 }

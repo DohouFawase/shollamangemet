@@ -1,10 +1,16 @@
 <?php
 
+use App\Http\Middleware\RequireChangedStudentPassword;
+use App\Http\Middleware\ResolveSchoolContext;
+use App\Http\Middleware\ResolveSchoolSubdomain;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Spatie\Permission\Middleware\PermissionMiddleware;
+use Spatie\Permission\Middleware\RoleMiddleware;
+use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,16 +18,22 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-         then: function () {
+        then: function () {
             Route::middleware('api')
                 ->prefix('api')
                 ->group(base_path('routes/v1/auth.php'));
-               
 
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'school.context' => ResolveSchoolContext::class,
+            'school.subdomain' => ResolveSchoolSubdomain::class,
+            'student.password.changed' => RequireChangedStudentPassword::class,
+            'role' => RoleMiddleware::class,
+            'permission' => PermissionMiddleware::class,
+            'role_or_permission' => RoleOrPermissionMiddleware::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

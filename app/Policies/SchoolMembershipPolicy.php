@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Domain\Schools\Models\SchoolMembership;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class SchoolMembershipPolicy
 {
@@ -13,7 +13,7 @@ class SchoolMembershipPolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $this->canManageSchoolMemberships($user);
     }
 
     /**
@@ -21,7 +21,8 @@ class SchoolMembershipPolicy
      */
     public function view(User $user, SchoolMembership $schoolMembership): bool
     {
-        return false;
+        return $this->canManageSchoolMemberships($user)
+            && $schoolMembership->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId();
     }
 
     /**
@@ -29,7 +30,7 @@ class SchoolMembershipPolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        return $this->canManageSchoolMemberships($user);
     }
 
     /**
@@ -37,7 +38,7 @@ class SchoolMembershipPolicy
      */
     public function update(User $user, SchoolMembership $schoolMembership): bool
     {
-        return false;
+        return $this->view($user, $schoolMembership);
     }
 
     /**
@@ -45,7 +46,7 @@ class SchoolMembershipPolicy
      */
     public function delete(User $user, SchoolMembership $schoolMembership): bool
     {
-        return false;
+        return $this->view($user, $schoolMembership);
     }
 
     /**
@@ -53,7 +54,7 @@ class SchoolMembershipPolicy
      */
     public function restore(User $user, SchoolMembership $schoolMembership): bool
     {
-        return false;
+        return $this->view($user, $schoolMembership);
     }
 
     /**
@@ -61,6 +62,18 @@ class SchoolMembershipPolicy
      */
     public function forceDelete(User $user, SchoolMembership $schoolMembership): bool
     {
-        return false;
+        return $this->view($user, $schoolMembership);
+    }
+
+    private function canManageSchoolMemberships(User $user): bool
+    {
+        $schoolId = app(PermissionRegistrar::class)->getPermissionsTeamId();
+
+        return $schoolId !== null
+            && $user->schoolMemberships()
+                ->where('school_id', $schoolId)
+                ->where('status', 'active')
+                ->exists()
+            && $user->can('memberships.manage');
     }
 }

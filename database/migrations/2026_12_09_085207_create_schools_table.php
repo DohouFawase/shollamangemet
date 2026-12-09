@@ -13,6 +13,9 @@ return new class extends Migration
     {
         Schema::create('schools', function (Blueprint $table) {
             $table->uuid('id')->primary();
+            $table->string('name');
+            $table->string('slug')->unique();
+            $table->string('status')->default('active');
             $table->timestamps();
         });
     }

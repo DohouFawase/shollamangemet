@@ -2,8 +2,8 @@
 
 namespace App\Http\Requests\Api\V1\Schools;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateSchoolMembershipRequest extends FormRequest
 {
@@ -12,18 +12,20 @@ class UpdateSchoolMembershipRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return true;
     }
 
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array<string, ValidationRule|array<mixed>|string>
+     * @return array<string, array<mixed>>
      */
     public function rules(): array
     {
         return [
-            //
+            'roles' => ['sometimes', 'array'],
+            'roles.*' => ['required', 'string', 'distinct', Rule::in(array_keys(config('school.school_roles')))],
+            'status' => ['sometimes', 'required', Rule::in(['active', 'suspended'])],
         ];
     }
 }

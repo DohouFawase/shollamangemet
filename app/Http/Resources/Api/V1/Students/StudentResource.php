@@ -14,6 +14,17 @@ class StudentResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return parent::toArray($request);
+        return [
+            'id' => $this->id,
+            'first_name' => $this->first_name,
+            'last_name' => $this->last_name,
+            'date_of_birth' => $this->date_of_birth?->toDateString(),
+            'account' => $this->whenLoaded('profile', fn () => [
+                'user_id' => $this->profile?->user?->id,
+                'email' => $this->profile?->user?->email,
+                'status' => $this->profile?->status,
+                'must_change_password' => (bool) $this->profile?->user?->must_change_password,
+            ]),
+        ];
     }
 }

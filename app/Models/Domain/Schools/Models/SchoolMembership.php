@@ -2,11 +2,32 @@
 
 namespace App\Models\Domain\Schools\Models;
 
+use App\Models\User;
+use Database\Factories\Domain\Schools\Models\SchoolMembershipFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[Fillable(['user_id', 'school_id', 'status', 'joined_at'])]
 class SchoolMembership extends Model
 {
-    /** @use HasFactory<\Database\Factories\Domain\Schools\Models\SchoolMembershipFactory> */
-    use HasFactory;
+    /** @use HasFactory<SchoolMembershipFactory> */
+    use HasFactory, HasUuids;
+
+    protected function casts(): array
+    {
+        return ['joined_at' => 'datetime'];
+    }
+
+    public function school(): BelongsTo
+    {
+        return $this->belongsTo(School::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
