@@ -112,6 +112,7 @@ return [
             'profile.view', 'profile.update', 'students.view', 'parents.view',
             'finance.fees.view', 'finance.fees.create', 'finance.fees.update', 'finance.fees.manage',
             'finance.payments.view', 'finance.payments.record', 'finance.payments.update', 'finance.payments.manage',
+            'finance.payments.cancel',
             'finance.payments.receipts.view', 'finance.payments.receipts.generate',
             'finance.reports.view', 'finance.reports.export', 'reports.finance.view', 'reports.export',
             'documents.view', 'documents.upload', 'documents.download',
