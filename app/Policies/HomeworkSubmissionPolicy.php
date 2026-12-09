@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Domain\Homework\Models\HomeworkSubmission;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class HomeworkSubmissionPolicy
 {
@@ -13,7 +13,7 @@ class HomeworkSubmissionPolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('homework.review') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
     /**
@@ -21,7 +21,8 @@ class HomeworkSubmissionPolicy
      */
     public function view(User $user, HomeworkSubmission $homeworkSubmission): bool
     {
-        return false;
+        return $homeworkSubmission->homework?->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('homework.review');
     }
 
     /**
@@ -29,7 +30,7 @@ class HomeworkSubmissionPolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->tokenCan('student:portal') || $user->can('homework.submit');
     }
 
     /**
@@ -37,7 +38,8 @@ class HomeworkSubmissionPolicy
      */
     public function update(User $user, HomeworkSubmission $homeworkSubmission): bool
     {
-        return false;
+        return $homeworkSubmission->homework?->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('homework.review');
     }
 
     /**

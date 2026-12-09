@@ -199,6 +199,8 @@ class StudentPortalController extends Controller
         }
         $submission->status = 'submitted';
         $submission->submitted_at = now();
+        $submission->completion_status = 'done';
+        $submission->completion_marked_at = now();
         $submission->save();
 
         return response()->json($submission, 201);

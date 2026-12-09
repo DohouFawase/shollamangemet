@@ -4,7 +4,7 @@ namespace App\Policies;
 
 use App\Models\Domain\Homework\Models\Homework;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use Spatie\Permission\PermissionRegistrar;
 
 class HomeworkPolicy
 {
@@ -13,7 +13,7 @@ class HomeworkPolicy
      */
     public function viewAny(User $user): bool
     {
-        return false;
+        return $user->can('homework.view') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
     /**
@@ -21,7 +21,8 @@ class HomeworkPolicy
      */
     public function view(User $user, Homework $homework): bool
     {
-        return false;
+        return $homework->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('homework.view');
     }
 
     /**
@@ -29,7 +30,7 @@ class HomeworkPolicy
      */
     public function create(User $user): bool
     {
-        return false;
+        return $user->can('homework.create') && app(PermissionRegistrar::class)->getPermissionsTeamId() !== null;
     }
 
     /**
@@ -37,7 +38,8 @@ class HomeworkPolicy
      */
     public function update(User $user, Homework $homework): bool
     {
-        return false;
+        return $homework->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('homework.update');
     }
 
     /**
@@ -45,7 +47,8 @@ class HomeworkPolicy
      */
     public function delete(User $user, Homework $homework): bool
     {
-        return false;
+        return $homework->school_id === app(PermissionRegistrar::class)->getPermissionsTeamId()
+            && $user->can('homework.delete');
     }
 
     /**

@@ -187,7 +187,8 @@ class HomeworkController extends Controller
     {
         if ($request->user()->hasRole('Teacher')) {
             $assigned = ClassSubject::query()->where('school_id', $homework->school_id)->where('school_class_id', $homework->school_class_id)
-                ->where('subject_id', $homework->subject_id)->whereHas('teacherMembership', fn ($query) => $query->where('user_id', $request->user()->getKey()))->exists();
+                ->where('subject_id', $homework->subject_id)->where('status', 'active')
+                ->whereHas('teacherMembership', fn ($query) => $query->where('user_id', $request->user()->getKey()))->exists();
             abort_unless($assigned, 403);
         }
     }
@@ -201,6 +202,7 @@ class HomeworkController extends Controller
                     ->whereColumn('class_subjects.school_id', 'homework.school_id')
                     ->whereColumn('class_subjects.school_class_id', 'homework.school_class_id')
                     ->whereColumn('class_subjects.subject_id', 'homework.subject_id')
+                    ->where('class_subjects.status', 'active')
                     ->where('school_memberships.user_id', $request->user()->getKey());
             });
         }
