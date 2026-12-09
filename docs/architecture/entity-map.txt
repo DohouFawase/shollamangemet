@@ -1,0 +1,19 @@
+MODULE                 ENTITES
+Identity               User
+Schools                School, SchoolMembership
+Students               Student
+Parents                ParentProfile, ParentStudent
+Teachers               TeacherProfile
+Staff                  StaffProfile
+Academics              AcademicYear, AcademicPeriod
+Classes                SchoolClass
+Subjects               Subject
+Enrollments            Enrollment
+Grades                 Evaluation, Grade, Bulletin
+Attendance             Attendance
+Finance                Fee, Payment, PaymentAllocation
+Timetables             Timetable, TimetableSlot
+Homework               Homework, HomeworkSubmission
+Documents              Document
+Notifications          NotificationPreference
+Reports                ReportExport
