@@ -90,7 +90,7 @@ return [
         ],
         'Teacher' => [
             'profile.view', 'profile.update', 'profile.password.update',
-            'classes.view', 'subjects.view', 'students.view', 'enrollments.view',
+            'classes.view', 'subjects.view', 'subjects.manage', 'students.view', 'enrollments.view',
             'grades.evaluations.view', 'grades.evaluations.create', 'grades.evaluations.update',
             'grades.evaluations.manage', 'grades.record', 'grades.view', 'grades.update',
             'bulletins.view', 'attendance.view', 'attendance.record', 'attendance.update',
