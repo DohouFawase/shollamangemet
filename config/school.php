@@ -79,7 +79,7 @@ return [
             'academics.decisions.view', 'academics.decisions.manage',
             'academics.periods.view', 'academics.periods.create', 'academics.periods.update', 'academics.periods.manage',
             'classes.view', 'classes.manage', 'subjects.view', 'subjects.manage',
-            'enrollments.view', 'enrollments.manage', 'enrollments.validate', 'enrollments.reject',
+            'enrollments.view', 'enrollments.manage', 'enrollments.update', 'enrollments.transfer', 'enrollments.validate', 'enrollments.reject',
             'grades.evaluations.view', 'grades.evaluations.manage', 'grades.record', 'grades.view', 'grades.validate',
             'bulletins.view', 'bulletins.generate', 'bulletins.validate', 'bulletins.publish',
             'attendance.view', 'attendance.record', 'attendance.manage', 'attendance.validate',
