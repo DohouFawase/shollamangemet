@@ -48,6 +48,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::get('/children', [ParentPortalController::class, 'children']);
                 Route::get('/children/{studentId}/{resource}', [ParentPortalController::class, 'resource']);
                 Route::get('/children/{studentId}/bulletins/{bulletinId}/download', [ParentPortalController::class, 'downloadBulletin']);
+                Route::get('/children/{studentId}/homework/{homeworkId}/attachments/{attachmentId}/download', [ParentPortalController::class, 'downloadHomeworkAttachment']);
                 Route::get('/children/{studentId}/documents/{documentId}/download', [ParentPortalController::class, 'downloadDocument']);
             });
         });
