@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Parents;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Grades\BulletinResource;
+use App\Http\Resources\Api\V1\Grades\GradeResource;
 use App\Http\Resources\Api\V1\Homework\ClassJournalEntryResource;
 use App\Http\Resources\Api\V1\Homework\HomeworkResource;
 use App\Models\Domain\Documents\Models\Document;
@@ -51,10 +52,11 @@ class ParentPortalController extends Controller
         [$link, $student, $enrollment, $school] = $this->authorizeChild($request, $studentId, $resource === 'journal' ? 'homework' : $resource);
 
         $data = match ($resource) {
-            'grades' => $enrollment->grades()->where('school_id', $school->id)->latest('recorded_at')->get(),
+            'grades' => GradeResource::collection($enrollment->grades()->where('school_id', $school->id)
+                ->where('status', 'validated')->with('enrollment.student')->latest('recorded_at')->get()),
             'bulletins' => BulletinResource::collection(
                 $enrollment->bulletins()->where('school_id', $school->id)
-                    ->whereNotNull('published_at')->latest('published_at')->get(),
+                    ->where('status', 'published')->whereNotNull('published_at')->latest('published_at')->get(),
             ),
             'attendance' => $enrollment->attendances()->where('school_id', $school->id)->latest('occurred_at')->get(),
             'finance' => PaymentAllocation::query()->where('enrollment_id', $enrollment->id)
@@ -117,7 +119,7 @@ class ParentPortalController extends Controller
     {
         [, , $enrollment, $school] = $this->authorizeChild($request, $studentId, 'bulletins');
         $bulletin = Bulletin::query()->where('school_id', $school->id)->where('enrollment_id', $enrollment->id)
-            ->whereNotNull('published_at')->whereKey($bulletinId)->firstOrFail();
+            ->where('status', 'published')->whereNotNull('published_at')->whereKey($bulletinId)->firstOrFail();
         abort_unless($bulletin->file_path && Storage::disk('local')->exists($bulletin->file_path), 404);
 
         return Storage::disk('local')->download($bulletin->file_path, basename($bulletin->file_path));

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Homework\MarkHomeworkCompletionRequest;
 use App\Http\Requests\Api\V1\Homework\SubmitStudentHomeworkRequest;
 use App\Http\Resources\Api\V1\Grades\BulletinResource;
+use App\Http\Resources\Api\V1\Grades\GradeResource;
 use App\Http\Resources\Api\V1\Homework\ClassJournalEntryResource;
 use App\Http\Resources\Api\V1\Homework\HomeworkResource;
 use App\Http\Resources\Api\V1\Students\StudentResource;
@@ -29,7 +30,7 @@ class StudentPortalController extends Controller
     {
         [$student, $enrollment, $school] = $this->context($request);
         $attendance = $enrollment->attendances()->where('school_id', $school->id);
-        $schoolGrades = $enrollment->grades()->where('school_id', $school->id);
+        $schoolGrades = $enrollment->grades()->where('school_id', $school->id)->where('status', 'validated');
         $schoolBulletins = $enrollment->bulletins()->where('school_id', $school->id);
 
         return response()->json([
@@ -55,9 +56,9 @@ class StudentPortalController extends Controller
                         ->where(fn ($submission) => $submission->whereNull('completion_status')->orWhere('completion_status', '!=', 'done')))
                     ->count(),
             ],
-            'recent_grades' => (clone $schoolGrades)->latest('recorded_at')->limit(5)->get(),
+            'recent_grades' => GradeResource::collection((clone $schoolGrades)->with('enrollment.student')->latest('recorded_at')->limit(5)->get()),
             'recent_bulletins' => BulletinResource::collection((clone $schoolBulletins)
-                ->whereNotNull('published_at')->latest('published_at')->limit(3)->get()),
+                ->where('status', 'published')->whereNotNull('published_at')->latest('published_at')->limit(3)->get()),
         ]);
     }
 
@@ -72,7 +73,8 @@ class StudentPortalController extends Controller
     {
         [, $enrollment, $school] = $this->context($request);
 
-        return response()->json($enrollment->grades()->where('school_id', $school->id)->latest('recorded_at')->get());
+        return response()->json(GradeResource::collection($enrollment->grades()->where('school_id', $school->id)
+            ->where('status', 'validated')->with('enrollment.student')->latest('recorded_at')->get()));
     }
 
     public function bulletins(Request $request): JsonResponse
@@ -81,7 +83,7 @@ class StudentPortalController extends Controller
 
         return response()->json(BulletinResource::collection(
             $enrollment->bulletins()->where('school_id', $school->id)
-                ->whereNotNull('published_at')->latest('published_at')->get(),
+                ->where('status', 'published')->whereNotNull('published_at')->latest('published_at')->get(),
         ));
     }
 
@@ -90,7 +92,7 @@ class StudentPortalController extends Controller
         [, $enrollment] = $this->context($request);
         $bulletin = Bulletin::query()->where('school_id', $request->attributes->get('current_school')->id)
             ->where('enrollment_id', $enrollment->id)
-            ->whereNotNull('published_at')->whereKey($bulletinId)->firstOrFail();
+            ->where('status', 'published')->whereNotNull('published_at')->whereKey($bulletinId)->firstOrFail();
         abort_unless($bulletin->file_path && Storage::disk('local')->exists($bulletin->file_path), 404);
 
         return Storage::disk('local')->download($bulletin->file_path, basename($bulletin->file_path));

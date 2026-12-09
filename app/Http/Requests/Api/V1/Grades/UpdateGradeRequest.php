@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1\Grades;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateGradeRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class UpdateGradeRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return false;
+        return $this->user('api')?->can('grades.update') ?? false;
     }
 
     /**
@@ -23,7 +24,10 @@ class UpdateGradeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            //
+            'score' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10000'],
+            'mark_status' => ['sometimes', Rule::in(['graded', 'absent', 'excused', 'exempted'])],
+            'teacher_comment' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'reason' => ['required', 'string', 'max:2000'],
         ];
     }
 }

@@ -16,8 +16,21 @@ class BulletinResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'academic_year_id' => $this->academic_year_id,
+            'academic_period_id' => $this->academic_period_id,
+            'enrollment_id' => $this->enrollment_id,
+            'student' => $this->whenLoaded('enrollment', fn () => [
+                'id' => $this->enrollment?->student?->id,
+                'first_name' => $this->enrollment?->student?->first_name,
+                'last_name' => $this->enrollment?->student?->last_name,
+                'class' => $this->enrollment?->schoolClass?->name,
+            ]),
+            'status' => $this->status,
+            'average' => $this->average,
+            'rank' => $this->rank,
+            'snapshot' => $this->snapshot,
             'published_at' => $this->published_at,
-            'download_available' => $this->file_path !== null,
+            'download_available' => $this->status === 'published' && $this->file_path !== null,
         ];
     }
 }

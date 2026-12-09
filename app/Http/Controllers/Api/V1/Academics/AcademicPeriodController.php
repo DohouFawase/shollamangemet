@@ -29,6 +29,7 @@ class AcademicPeriodController extends Controller
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on', 'before_or_equal:'.$year->ends_on->toDateString()],
             'grade_entry_deadline' => ['nullable', 'date', 'after_or_equal:starts_on', 'before_or_equal:'.$year->ends_on->toDateString()],
             'bulletin_publish_at' => ['nullable', 'date', 'after_or_equal:starts_on', 'before_or_equal:'.$year->ends_on->toDateString()],
+            'annual_weight' => ['nullable', 'numeric', 'gt:0'],
             'status' => ['sometimes', 'in:planned,open,closed'],
         ]);
         abort_unless(($data['status'] ?? 'planned') !== 'open' || $year->status === 'active', 409, 'Activez l’année scolaire avant d’ouvrir une période.');
@@ -52,6 +53,7 @@ class AcademicPeriodController extends Controller
             'ends_on' => ['sometimes', 'required', 'date', 'before_or_equal:'.$year->ends_on->toDateString()],
             'grade_entry_deadline' => ['sometimes', 'nullable', 'date'],
             'bulletin_publish_at' => ['sometimes', 'nullable', 'date'],
+            'annual_weight' => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'status' => ['sometimes', 'in:planned,open,closed'],
         ]);
         abort_unless(($data['status'] ?? null) !== 'open' || $year->status === 'active', 409, 'Activez l’année scolaire avant d’ouvrir une période.');
