@@ -103,7 +103,7 @@ Permissions parent enregistrées : `grades`, `bulletins`, `attendance`, `finance
 |---|---|
 | `academic_years` | `id` UUID, `school_id`, `name`, `starts_on`, `ends_on`, `status`, timestamps. |
 | `academic_periods` | Pour l'instant `id` UUID et timestamps seulement. Pas encore de colonnes école/année/dates. |
-| `school_classes` | `id` UUID, `school_id`, `academic_year_id`, `name`, `level`, timestamps. |
+| `school_classes` | `id` UUID, `school_id`, `academic_year_id`, `name`, `level`, `teacher_subject_limit` (1 par défaut, `null` sans limite), timestamps. |
 | `subjects` | `id` UUID, `school_id`, `name`, `code`, timestamps. |
 | `evaluations` | Pour l'instant `id` UUID et timestamps seulement; aucun lien évaluation-classe-matière défini en migration. |
 | `grades` | `id` UUID, `school_id`, `enrollment_id`, `evaluation_id`, `score`, `maximum_score`, `recorded_at`, timestamps. Les relations vers classe, matière, période et enseignant restent à concevoir/valider. |
@@ -223,9 +223,15 @@ Outre le bloc d'authentification listé plus haut :
 | Parents/enfants | Relations, grants par école, audit/revocation, policies et lectures du portail parent présents. |
 | Années/classes/matières/notes/présences | Modèles, migrations et contrôleurs existent; routes CRUD métier absentes de `routes/v1/auth.php`; certaines tables sont encore incomplètes. |
 | Finance | Tables et contrôleurs existent; pas de routes CRUD métier dans le route group actuellement enregistré. |
+<<<<<<< HEAD
 | Emploi du temps/devoirs/documents/notifications/exports | Schémas et contrôleurs partiels; la consultation du portail est implémentée pour une partie des ressources, les API de gestion générique restent à relier. |
 | Personnel administratif | Aucun module actif; la table vide `staff_profiles` est supprimée. |
 | Profils enseignants | Table et API de gestion actives, liées à une adhésion d’école. |
+=======
+| Emploi du temps | Gestion des brouillons, créneaux et publication exposée; deux cours d’une même classe ne peuvent pas se chevaucher. Un seul emploi du temps par classe reste publié à la fois. |
+| Devoirs/documents/notifications/exports | Schémas et contrôleurs partiels; la consultation du portail est implémentée pour une partie des ressources, les API de gestion générique restent à relier. |
+| Profils enseignants/personnel | Tables squelettes sans champs métier ni liaison compte/école en migration. |
+>>>>>>> feature/teacher-management
 
 Les données de notes, absences, frais, paiements et documents peuvent ainsi être consultées par les portails si elles existent; le backend ne fournit pas encore toutes les API d'administration/enseignant nécessaires pour les créer et les maintenir.
 

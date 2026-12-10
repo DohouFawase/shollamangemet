@@ -41,12 +41,16 @@ class SchoolClassController extends Controller
             'school_level_id' => ['required', 'uuid', Rule::exists('school_levels', 'id')->where('school_id', $school->getKey())->where('is_active', true)],
             'name' => ['required', 'string', 'max:100', Rule::unique('school_classes', 'name')->where('school_id', $school->getKey())->where('academic_year_id', $request->input('academic_year_id'))],
             'capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
+            'teacher_subject_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
             'teacher_membership_id' => ['nullable', 'uuid', Rule::exists('school_memberships', 'id')->where('school_id', $school->getKey())->where('status', 'active')],
             'room_id' => ['nullable', 'uuid', Rule::exists('school_rooms', 'id')->where('school_id', $school->getKey())->where('is_active', true)],
         ]);
         $level = SchoolLevel::query()->where('school_id', $school->getKey())->findOrFail($data['school_level_id']);
         $academicYear = AcademicYear::query()->where('school_id', $school->getKey())->findOrFail($data['academic_year_id']);
         abort_if($academicYear->status === 'closed', 409, 'Une classe ne peut pas être ajoutée à une année clôturée.');
+        if (! array_key_exists('teacher_subject_limit', $data)) {
+            $data['teacher_subject_limit'] = $this->defaultTeacherSubjectLimit($level->cycle);
+        }
         $this->ensureTeacherMembership($school, $data['teacher_membership_id'] ?? null);
         $this->ensureRoomCapacity($data['room_id'] ?? null, $data['capacity'] ?? null);
 
@@ -76,11 +80,19 @@ class SchoolClassController extends Controller
             'school_level_id' => ['sometimes', 'required', 'uuid', Rule::exists('school_levels', 'id')->where('school_id', $school->getKey())->where('is_active', true)],
             'name' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('school_classes', 'name')->where('school_id', $school->getKey())->where('academic_year_id', $schoolClass->academic_year_id)->ignore($schoolClass->getKey())],
             'capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10000'],
+            'teacher_subject_limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'],
             'teacher_membership_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('school_memberships', 'id')->where('school_id', $school->getKey())->where('status', 'active')],
             'room_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('school_rooms', 'id')->where('school_id', $school->getKey())->where('is_active', true)],
         ]);
         if (array_key_exists('school_level_id', $data)) {
-            $data['level'] = SchoolLevel::query()->where('school_id', $school->getKey())->findOrFail($data['school_level_id'])->name;
+            $level = SchoolLevel::query()->where('school_id', $school->getKey())->findOrFail($data['school_level_id']);
+            $data['level'] = $level->name;
+            if (! array_key_exists('teacher_subject_limit', $data)) {
+                $data['teacher_subject_limit'] = $this->defaultTeacherSubjectLimit($level->cycle);
+            }
+        }
+        if (array_key_exists('teacher_subject_limit', $data)) {
+            $this->ensureExistingAssignmentsRespectTeacherLimit($schoolClass, $data['teacher_subject_limit']);
         }
         if (array_key_exists('teacher_membership_id', $data)) {
             $this->ensureTeacherMembership($school, $data['teacher_membership_id']);
@@ -139,6 +151,28 @@ class SchoolClassController extends Controller
         }
         $roomCapacity = SchoolRoom::query()->whereKey($roomId)->value('capacity');
         abort_if($roomCapacity !== null && $classCapacity > $roomCapacity, 422, 'La capacité de la classe dépasse celle de la salle.');
+    }
+
+    private function defaultTeacherSubjectLimit(string $cycle): ?int
+    {
+        return str_contains(mb_strtolower($cycle), 'prim') ? null : 1;
+    }
+
+    private function ensureExistingAssignmentsRespectTeacherLimit(SchoolClass $schoolClass, ?int $limit): void
+    {
+        if ($limit === null) {
+            return;
+        }
+
+        $hasExcessAssignments = $schoolClass->subjectAssignments()
+            ->where('status', 'active')
+            ->whereNotNull('teacher_membership_id')
+            ->select('teacher_membership_id')
+            ->groupBy('teacher_membership_id')
+            ->havingRaw('COUNT(*) > ?', [$limit])
+            ->exists();
+
+        abort_if($hasExcessAssignments, 409, 'La limite choisie est inférieure aux matières déjà affectées à un enseignant dans cette classe.');
     }
 
     private function ensureClassBelongsToSchool(School $school, SchoolClass $schoolClass): void

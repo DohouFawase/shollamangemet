@@ -7,6 +7,7 @@ use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Schools\Models\SchoolLevel;
 use App\Models\Domain\Schools\Models\SchoolMembership;
 use App\Models\Domain\Subjects\Models\ClassSubject;
+use App\Models\Domain\Timetables\Models\Timetable;
 use Database\Factories\Domain\Classes\Models\SchoolClassFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,12 +22,12 @@ class SchoolClass extends Model
 
     protected $fillable = [
         'school_id', 'academic_year_id', 'name', 'level', 'school_level_id', 'capacity', 'teacher_membership_id',
-        'room_id', 'status', 'archived_at',
+        'room_id', 'teacher_subject_limit', 'status', 'archived_at',
     ];
 
     protected function casts(): array
     {
-        return ['capacity' => 'integer', 'archived_at' => 'datetime'];
+        return ['capacity' => 'integer', 'teacher_subject_limit' => 'integer', 'archived_at' => 'datetime'];
     }
 
     public function enrollments(): HasMany
@@ -72,5 +73,10 @@ class SchoolClass extends Model
     public function classSubject(): HasMany
     {
         return $this->subjectAssignments();
+    }
+
+    public function timetables(): HasMany
+    {
+        return $this->hasMany(Timetable::class);
     }
 }

@@ -69,6 +69,7 @@ return new class extends Migration
             $table->dropColumn([
                 'phone', 'address', 'qualifications', 'specialties', 'professional_status', 'hired_on', 'left_on', 'notes',
             ]);
+            $table->dropTimestamps();
         });
     }
 };

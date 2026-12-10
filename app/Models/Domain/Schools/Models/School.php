@@ -7,7 +7,6 @@ use App\Models\Domain\Classes\Models\SchoolRoom;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Grades\Models\SchoolGradeSetting;
 use App\Models\Domain\Subjects\Models\Subject;
-use App\Models\Domain\Teachers\Models\TeacherProfile;
 use Database\Factories\Domain\Schools\Models\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -86,6 +85,11 @@ class School extends Model
     public function subjects(): HasMany
     {
         return $this->hasMany(Subject::class);
+    }
+
+    public function timetables(): HasMany
+    {
+        return $this->hasMany(Timetable::class);
     }
 
     public function teachers(): HasMany
