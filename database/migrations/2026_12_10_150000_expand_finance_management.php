@@ -18,28 +18,17 @@ return new class extends Migration
         });
 
         Schema::table('fees', function (Blueprint $table): void {
-            $table->foreignUuid('school_id')->after('id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('academic_year_id')->nullable()->after('school_id')->constrained()->nullOnDelete();
-            $table->foreignUuid('school_class_id')->nullable()->after('academic_year_id')->constrained()->nullOnDelete();
-            $table->foreignUuid('fee_category_id')->nullable()->after('school_class_id')->constrained()->nullOnDelete();
-            $table->string('name');
+            $table->foreignUuid('academic_year_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('school_class_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('fee_category_id')->nullable()->constrained()->nullOnDelete();
             $table->string('type')->default('tuition');
-            $table->unsignedBigInteger('amount');
-            $table->string('currency', 3)->default('XOF');
-            $table->date('due_at')->nullable();
             $table->boolean('is_active')->default(true);
             $table->index(['school_id', 'academic_year_id', 'is_active']);
         });
 
         Schema::table('payments', function (Blueprint $table): void {
-            $table->foreignUuid('school_id')->after('id')->constrained()->cascadeOnDelete();
-            $table->string('reference')->unique();
-            $table->unsignedBigInteger('amount');
-            $table->string('currency', 3)->default('XOF');
-            $table->string('status')->default('validated');
             $table->string('method')->default('cash');
-            $table->string('receipt_number')->unique();
-            $table->timestamp('paid_at');
+            $table->string('receipt_number')->nullable()->unique();
             $table->foreignUuid('recorded_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignUuid('cancelled_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('cancelled_at')->nullable();
@@ -48,10 +37,6 @@ return new class extends Migration
         });
 
         Schema::table('payment_allocations', function (Blueprint $table): void {
-            $table->foreignUuid('payment_id')->after('id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('fee_id')->constrained()->restrictOnDelete();
-            $table->foreignUuid('enrollment_id')->constrained()->restrictOnDelete();
-            $table->unsignedBigInteger('amount');
             $table->index(['enrollment_id', 'fee_id']);
         });
 
@@ -70,28 +55,21 @@ return new class extends Migration
     {
         Schema::dropIfExists('payment_audit_events');
         Schema::table('payment_allocations', function (Blueprint $table): void {
-            $table->dropForeign(['payment_id']);
-            $table->dropForeign(['fee_id']);
-            $table->dropForeign(['enrollment_id']);
             $table->dropIndex(['enrollment_id', 'fee_id']);
-            $table->dropColumn(['payment_id', 'fee_id', 'enrollment_id', 'amount']);
         });
         Schema::table('payments', function (Blueprint $table): void {
-            $table->dropForeign(['school_id']);
             $table->dropForeign(['recorded_by_user_id']);
             $table->dropForeign(['cancelled_by_user_id']);
             $table->dropIndex(['school_id', 'status', 'paid_at']);
-            $table->dropUnique(['reference']);
             $table->dropUnique(['receipt_number']);
-            $table->dropColumn(['school_id', 'reference', 'amount', 'currency', 'status', 'method', 'receipt_number', 'paid_at', 'recorded_by_user_id', 'cancelled_by_user_id', 'cancelled_at', 'cancellation_reason']);
+            $table->dropColumn(['method', 'receipt_number', 'recorded_by_user_id', 'cancelled_by_user_id', 'cancelled_at', 'cancellation_reason']);
         });
         Schema::table('fees', function (Blueprint $table): void {
-            $table->dropForeign(['school_id']);
             $table->dropForeign(['academic_year_id']);
             $table->dropForeign(['school_class_id']);
             $table->dropForeign(['fee_category_id']);
             $table->dropIndex(['school_id', 'academic_year_id', 'is_active']);
-            $table->dropColumn(['school_id', 'academic_year_id', 'school_class_id', 'fee_category_id', 'name', 'type', 'amount', 'currency', 'due_at', 'is_active']);
+            $table->dropColumn(['academic_year_id', 'school_class_id', 'fee_category_id', 'type', 'is_active']);
         });
         Schema::dropIfExists('fee_categories');
     }

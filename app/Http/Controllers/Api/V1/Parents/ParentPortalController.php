@@ -68,7 +68,7 @@ class ParentPortalController extends Controller
                 ->where('school_class_id', $enrollment->school_class_id)->whereNotNull('published_at')->whereNull('archived_at')
                 ->with(['schoolClass', 'subject'])->latest('studied_on')->get()),
             'documents' => Document::query()->where('school_id', $school->id)
-                ->where('student_id', $student->id)->where('parent_accessible', true)
+                ->where('student_id', $student->id)->where('parent_accessible', true)->where('is_confidential', false)->whereNull('archived_at')
                 ->get(['id', 'title', 'created_at']),
             default => abort(404),
         };
@@ -108,7 +108,7 @@ class ParentPortalController extends Controller
     {
         [, $student, , $school] = $this->authorizeChild($request, $studentId, 'documents');
         $document = Document::query()->where('school_id', $school->id)
-            ->where('student_id', $student->id)->where('parent_accessible', true)
+            ->where('student_id', $student->id)->where('parent_accessible', true)->where('is_confidential', false)->whereNull('archived_at')
             ->whereKey($documentId)->firstOrFail();
         abort_unless($document->file_path && Storage::disk('local')->exists($document->file_path), 404);
 

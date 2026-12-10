@@ -13,10 +13,10 @@ use App\Http\Resources\Api\V1\Students\StudentResource;
 use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Grades\Models\Bulletin;
+use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Homework\Models\Homework;
 use App\Models\Domain\Homework\Models\HomeworkAttachment;
 use App\Models\Domain\Homework\Models\HomeworkSubmission;
-use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
 use App\Models\Domain\Timetables\Models\Timetable;
@@ -216,6 +216,8 @@ class StudentPortalController extends Controller
             ->where('school_id', $school->id)
             ->where('student_id', $student->id)
             ->where('student_accessible', true)
+            ->where('is_confidential', false)
+            ->whereNull('archived_at')
             ->get(['id', 'title', 'created_at']));
     }
 
@@ -226,6 +228,8 @@ class StudentPortalController extends Controller
             ->where('school_id', $school->id)
             ->where('student_id', $student->id)
             ->where('student_accessible', true)
+            ->where('is_confidential', false)
+            ->whereNull('archived_at')
             ->whereKey($documentId)
             ->firstOrFail();
         abort_unless($document->file_path && Storage::disk('local')->exists($document->file_path), 404);

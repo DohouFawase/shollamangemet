@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Students;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Students\StudentResource;
 use App\Models\Domain\Documents\Models\Document;
+use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Parents\Models\ParentStudent;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Students\Models\Student;
@@ -169,15 +170,16 @@ class StudentController extends Controller
         return response()->json(['student_id' => $student->getKey(), 'medical_information' => $enrollment->medical_information]);
     }
 
-    public function documents(School $school, string $studentId): JsonResponse
+    public function documents(Request $request, School $school, string $studentId): JsonResponse
     {
         $student = $this->studentQuery($school)->findOrFail($studentId);
 
-        return response()->json($student->documents()->where('school_id', $school->getKey())->get()->map(fn (Document $document) => [
-            'id' => $document->id, 'title' => $document->title, 'category' => $document->category,
-            'parent_accessible' => $document->parent_accessible, 'student_accessible' => $document->student_accessible,
-            'created_at' => $document->created_at,
-        ]));
+        return response()->json($student->documents()->where('school_id', $school->getKey())->whereNull('archived_at')
+            ->when(! $request->user()->can('documents.manage'), fn ($query) => $query->where('is_confidential', false))->get()->map(fn (Document $document) => [
+                'id' => $document->id, 'title' => $document->title, 'category' => $document->category,
+                'parent_accessible' => $document->parent_accessible, 'student_accessible' => $document->student_accessible,
+                'created_at' => $document->created_at,
+            ]));
     }
 
     public function uploadDocument(Request $request, School $school, string $studentId): JsonResponse
@@ -190,21 +192,25 @@ class StudentController extends Controller
             'parent_accessible' => ['sometimes', 'boolean'],
             'student_accessible' => ['sometimes', 'boolean'],
         ]);
+        abort_unless(Enrollment::query()->where('school_id', $school->getKey())->where('student_id', $student->getKey())->exists(), 422, 'Cet élève n’est pas inscrit dans cet établissement.');
         $path = $request->file('file')->store('schools/'.$school->getKey().'/students/'.$student->getKey().'/documents', 'local');
         $document = $student->documents()->create([
             'school_id' => $school->getKey(), 'title' => $data['title'], 'category' => $data['category'],
             'file_path' => $path, 'parent_accessible' => $data['parent_accessible'] ?? false,
             'student_accessible' => $data['student_accessible'] ?? false,
+            'original_name' => $request->file('file')->getClientOriginalName(), 'mime_type' => $request->file('file')->getMimeType(),
+            'file_size' => $request->file('file')->getSize(), 'uploaded_by_user_id' => $request->user()->getKey(),
         ]);
 
         return response()->json(['id' => $document->id, 'title' => $document->title, 'category' => $document->category], 201);
     }
 
-    public function downloadDocument(School $school, string $studentId, string $documentId)
+    public function downloadDocument(Request $request, School $school, string $studentId, string $documentId)
     {
         $student = $this->studentQuery($school)->findOrFail($studentId);
-        $document = $student->documents()->where('school_id', $school->getKey())->findOrFail($documentId);
-        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+        $document = $student->documents()->where('school_id', $school->getKey())->whereNull('archived_at')->findOrFail($documentId);
+        abort_unless(! $document->is_confidential || $request->user()->can('documents.manage'), 403, 'Accès à ce document confidentiel refusé.');
+        abort_unless($document->file_path && Storage::disk('local')->exists($document->file_path), 404);
 
         return Storage::disk('local')->download($document->file_path, basename($document->file_path));
     }

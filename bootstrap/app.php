@@ -34,7 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/v1/academic.php'))
                 ->group(base_path('routes/v1/finance.php'))
                 ->group(base_path('routes/v1/reports.php'))
-                ->group(base_path('routes/v1/notifications.php'));
+                ->group(base_path('routes/v1/notifications.php'))
+                ->group(base_path('routes/v1/documents.php'));
 
         },
     )
