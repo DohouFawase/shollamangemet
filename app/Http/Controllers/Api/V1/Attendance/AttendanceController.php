@@ -11,6 +11,7 @@ use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Schools\Models\School;
 use App\Notifications\AttendanceAbsenceNotification;
+use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,7 @@ class AttendanceController extends Controller
         return response()->json(AttendanceResource::make($attendance));
     }
 
-    public function store(StoreAttendanceRequest $request, School $school): JsonResponse
+    public function store(StoreAttendanceRequest $request, School $school, NotificationService $notifications): JsonResponse
     {
         $data = $request->validated();
         $enrollment = Enrollment::query()->where('school_id', $school->getKey())->where('status', 'active')->findOrFail($data['enrollment_id']);
@@ -72,14 +73,14 @@ class AttendanceController extends Controller
             ]);
         });
 
-        if ($attendance->status === 'absent') {
-            $this->notifyParents($attendance->load('enrollment.student.parentLinks.parentProfile.user'));
+        if (in_array($attendance->status, ['absent', 'late'], true)) {
+            $this->notifyParents($attendance->load('enrollment.student.parentLinks.parentProfile.user'), $notifications);
         }
 
         return response()->json(AttendanceResource::make($attendance->load(['enrollment.student', 'enrollment.schoolClass', 'justificationDocument'])), 201);
     }
 
-    public function update(UpdateAttendanceRequest $request, School $school, string $attendanceId): JsonResponse
+    public function update(UpdateAttendanceRequest $request, School $school, string $attendanceId, NotificationService $notifications): JsonResponse
     {
         $attendance = $this->schoolAttendances($school)->with('enrollment')->findOrFail($attendanceId);
         $data = $request->validated();
@@ -89,7 +90,7 @@ class AttendanceController extends Controller
             abort_if(blank($absenceReason), 422, 'Un motif est requis pour une absence.');
         }
 
-        $wasAbsent = $attendance->status === 'absent';
+        $previousStatus = $attendance->status;
         if (array_key_exists('justification_document_id', $data)) {
             $data['justification_status'] = $data['justification_document_id'] === null ? 'not_required' : 'pending';
             $data['justification_review_note'] = null;
@@ -97,8 +98,8 @@ class AttendanceController extends Controller
             $data['justification_reviewed_at'] = null;
         }
         $attendance->update($data);
-        if (! $wasAbsent && $attendance->status === 'absent') {
-            $this->notifyParents($attendance->load('enrollment.student.parentLinks.parentProfile.user'));
+        if ($previousStatus !== $attendance->status && in_array($attendance->status, ['absent', 'late'], true)) {
+            $this->notifyParents($attendance->refresh()->load('enrollment.student.parentLinks.parentProfile.user'), $notifications);
         }
 
         return response()->json(AttendanceResource::make($attendance->refresh()->load(['enrollment.student', 'enrollment.schoolClass', 'justificationDocument'])));
@@ -168,16 +169,17 @@ class AttendanceController extends Controller
         abort_unless(Document::query()->where('school_id', $school->getKey())->where('student_id', $enrollment->student_id)->whereKey($documentId)->exists(), 422, 'Le justificatif doit appartenir à cet élève et à cet établissement.');
     }
 
-    private function notifyParents(Attendance $attendance): void
+    private function notifyParents(Attendance $attendance, NotificationService $notifications): void
     {
         $attendance->loadMissing('enrollment.student.parentLinks.parentProfile.user');
         $student = $attendance->enrollment->student;
-        foreach ($student->parentLinks->where('status', 'active') as $link) {
-            $profile = $link->parentProfile;
-            $user = $profile?->user;
-            if ($profile?->portal_enabled && $user && $link->allows('attendance', $attendance->school_id)) {
-                $user->notify(new AttendanceAbsenceNotification($attendance));
-            }
-        }
+        $notifications->notifyParents($student->parentLinks, $attendance->enrollment->school, 'attendance', [
+            'type' => $attendance->status === 'late' ? 'student_late' : 'student_absence',
+            'attendance_id' => $attendance->getKey(), 'student_id' => $student->getKey(),
+            'student_name' => trim($student->first_name.' '.$student->last_name),
+            'attendance_date' => $attendance->attendance_date?->toDateString(),
+            'absence_reason' => $attendance->absence_reason,
+            'message' => $attendance->status === 'late' ? 'Un retard a été enregistré pour votre enfant.' : 'Une absence a été enregistrée pour votre enfant.',
+        ], 'attendance');
     }
 }
