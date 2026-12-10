@@ -35,6 +35,11 @@ class TeacherProfile extends Model
         return $this->hasMany(TeacherAvailability::class, 'school_membership_id', 'school_membership_id');
     }
 
+    public function teacherAvailabilities(): HasMany
+    {
+        return $this->availabilities();
+    }
+
     public function teacherAvailability(): HasMany
     {
         return $this->availabilities();

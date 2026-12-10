@@ -36,6 +36,7 @@ class ClassSubjectController extends Controller
         $levelSetting = $subject->levelSettings()->where('school_level_id', $schoolClass->school_level_id)->first();
         abort_if($levelSetting === null, 422, 'Configurez d’abord cette matière pour le niveau de la classe.');
         $this->ensureTeacher($school, $data['teacher_membership_id'] ?? null);
+        $this->ensureTeacherSubjectLimit($schoolClass, $data['teacher_membership_id'] ?? null);
 
         $assignment = $schoolClass->subjectAssignments()->create([
             ...$data,
@@ -61,6 +62,7 @@ class ClassSubjectController extends Controller
         ]);
         if (array_key_exists('teacher_membership_id', $data)) {
             $this->ensureTeacher($school, $data['teacher_membership_id']);
+            $this->ensureTeacherSubjectLimit($schoolClass, $data['teacher_membership_id'], $classSubject->getKey());
         }
         $classSubject->update($data);
 
@@ -94,6 +96,26 @@ class ClassSubjectController extends Controller
         }
         $membership = SchoolMembership::query()->where('school_id', $school->getKey())->where('status', 'active')->with('user')->findOrFail($membershipId);
         abort_unless($membership->user?->hasRole('Teacher'), 422, 'L’enseignant doit avoir le rôle Teacher dans cet établissement.');
+    }
+
+    private function ensureTeacherSubjectLimit(SchoolClass $schoolClass, ?string $membershipId, ?string $exceptAssignmentId = null): void
+    {
+        $limit = $schoolClass->teacher_subject_limit;
+        if ($membershipId === null || $limit === null) {
+            return;
+        }
+
+        $activeAssignmentCount = $schoolClass->subjectAssignments()
+            ->where('status', 'active')
+            ->where('teacher_membership_id', $membershipId)
+            ->when($exceptAssignmentId !== null, fn ($query) => $query->where('id', '!=', $exceptAssignmentId))
+            ->count();
+
+        abort_if(
+            $activeAssignmentCount >= $limit,
+            422,
+            "Cet enseignant a déjà atteint la limite de {$limit} matière(s) dans cette classe.",
+        );
     }
 
     private function ensureClassBelongsToSchool(School $school, SchoolClass $schoolClass): void

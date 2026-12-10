@@ -31,6 +31,7 @@ class SchoolClassResource extends JsonResource
                 'code' => $this->schoolLevel->code,
             ] : ($this->level ? ['name' => $this->level] : null)),
             'capacity' => $this->capacity,
+            'teacher_subject_limit' => $this->teacher_subject_limit,
             'students_count' => $this->when(isset($this->students_count), fn () => $this->students_count),
             'responsible_teacher' => $this->whenLoaded('responsibleTeacher', fn () => $this->responsibleTeacher?->user ? [
                 'membership_id' => $this->responsibleTeacher->id,

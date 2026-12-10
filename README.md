@@ -5,6 +5,7 @@ API REST Laravel pour une plateforme scolaire multi-établissements. Le dépôt 
 ## Documentation de passation
 
 - [Dossier complet du backend](docs/BACKEND_HANDOFF.md) : architecture, inventaire réel des tables, relations, authentification, endpoints actifs, état des modules et prochaines priorités.
+- [Règles d’affectation des enseignants](docs/TEACHING_ASSIGNMENT_RULES.md) : limites de matières par classe, réglages secondaire/primaire et essais API.
 - [Portails élève et parent](docs/architecture/student-parent-portals.md) : détails des comptes élèves, du modèle d'autorisations parent-enfant et des routes de portail.
 - [Carte des domaines](docs/architecture/README.md) et [entités](docs/architecture/entity-map.txt).
 
