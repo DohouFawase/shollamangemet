@@ -18,7 +18,7 @@ use App\Models\Domain\Grades\Models\Grade;
 use App\Models\Domain\Grades\Models\GradeEnrollmentSummary;
 use App\Models\Domain\Grades\Models\GradeSubjectAverage;
 use App\Models\Domain\Schools\Models\School;
-use App\Models\Domain\Subjects\Models\Subject;
+use App\Support\Notifications\NotificationService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -95,13 +95,29 @@ class BulletinController extends Controller
         return response()->json(BulletinResource::make($bulletin->refresh()));
     }
 
-    public function publish(School $school, string $academicYearId, string $bulletinId): JsonResponse
+    public function publish(School $school, string $academicYearId, string $bulletinId, NotificationService $notifications): JsonResponse
     {
         $bulletin = $this->bulletin($school, $academicYearId, $bulletinId);
         abort_unless($bulletin->status === 'validated', 409, 'Validez le bulletin avant de le publier.');
         $publishAt = $bulletin->academicPeriod?->bulletin_publish_at;
         abort_if($publishAt !== null && $publishAt->isFuture(), 409, 'La date de publication définie pour cette période n’est pas encore atteinte.');
         $bulletin->update(['status' => 'published', 'published_at' => now()]);
+        $bulletin->load('enrollment.student.parentLinks.parentProfile.user', 'academicPeriod');
+        $student = $bulletin->enrollment?->student;
+        if ($student !== null) {
+            $notifications->notifyParents($student->parentLinks, $school, 'grades', [
+                'type' => 'bulletin_published', 'bulletin_id' => $bulletin->getKey(),
+                'student_id' => $student->getKey(), 'period' => $bulletin->academicPeriod?->name,
+                'message' => 'Le bulletin scolaire de votre enfant est disponible.',
+            ], 'bulletins');
+            $student->loadMissing('profile.user');
+            if ($student->profile?->user !== null) {
+                $notifications->send($student->profile->user, $school, 'grades', [
+                    'type' => 'bulletin_published', 'bulletin_id' => $bulletin->getKey(),
+                    'message' => 'Votre bulletin scolaire est disponible.',
+                ]);
+            }
+        }
 
         return response()->json(BulletinResource::make($bulletin->refresh()));
     }

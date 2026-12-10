@@ -11,7 +11,7 @@ use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Homework\Models\ClassJournalEntry;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Subjects\Models\ClassSubject;
-use App\Notifications\ClassWorkPublishedNotification;
+use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,7 +38,7 @@ class ClassJournalController extends Controller
         return response()->json(ClassJournalEntryResource::collection($query->paginate($filters['per_page'] ?? 25))->response()->getData(true));
     }
 
-    public function store(StoreClassJournalEntryRequest $request, School $school): JsonResponse
+    public function store(StoreClassJournalEntryRequest $request, School $school, NotificationService $notifications): JsonResponse
     {
         $data = $request->validated();
         $classSubject = $this->classSubject($school, $data['school_class_id'], $data['subject_id']);
@@ -46,7 +46,7 @@ class ClassJournalController extends Controller
         $entry = ClassJournalEntry::query()->create([
             ...$data, 'school_id' => $school->getKey(), 'created_by_user_id' => $request->user()->getKey(), 'published_at' => now(),
         ]);
-        $this->notifyClassParents($entry->load(['schoolClass', 'subject']));
+        $this->notifyClassParents($entry->load(['schoolClass', 'subject']), $notifications);
 
         return response()->json(ClassJournalEntryResource::make($entry->load(['schoolClass', 'subject'])), 201);
     }
@@ -100,25 +100,20 @@ class ClassJournalController extends Controller
         }
     }
 
-    private function notifyClassParents(ClassJournalEntry $entry): void
+    private function notifyClassParents(ClassJournalEntry $entry, NotificationService $notifications): void
     {
         $entry->loadMissing(['schoolClass', 'subject']);
         $enrollments = Enrollment::query()->where('school_id', $entry->school_id)->where('school_class_id', $entry->school_class_id)
-            ->where('status', 'active')->with('student.parentLinks.parentProfile.user')->get();
-        $notification = new ClassWorkPublishedNotification([
+            ->where('status', 'active')->with(['student.parentLinks.parentProfile.user', 'student.profile.user'])->get();
+        $data = [
             'type' => 'lesson_published', 'school_id' => $entry->school_id, 'journal_entry_id' => $entry->getKey(),
             'class_id' => $entry->school_class_id, 'subject' => $entry->subject?->name,
             'lesson' => $entry->lesson, 'studied_on' => $entry->studied_on?->toDateString(),
             'message' => 'Une nouvelle leçon a été publiée pour la classe de votre enfant.',
-        ]);
-        $notified = [];
-        foreach ($enrollments->pluck('student.parentLinks')->flatten(1)->where('status', 'active') as $link) {
-            $profile = $link->parentProfile;
-            $user = $profile?->user;
-            if ($profile?->portal_enabled && $user && $link->allows('homework', $entry->school_id) && ! isset($notified[$user->getKey()])) {
-                $user->notify($notification);
-                $notified[$user->getKey()] = true;
-            }
-        }
+        ];
+        $links = $enrollments->pluck('student.parentLinks')->flatten(1);
+        $notifications->notifyParents($links, $entry->school, 'homework', $data, 'homework');
+        $students = $enrollments->map(fn ($enrollment) => $enrollment->student?->profile?->user)->filter();
+        $notifications->notifyUsers($students, $entry->school, 'homework', $data);
     }
 }

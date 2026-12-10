@@ -10,7 +10,6 @@ use App\Models\Domain\Attendance\Models\Attendance;
 use App\Models\Domain\Documents\Models\Document;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Schools\Models\School;
-use App\Notifications\AttendanceAbsenceNotification;
 use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -181,5 +180,12 @@ class AttendanceController extends Controller
             'absence_reason' => $attendance->absence_reason,
             'message' => $attendance->status === 'late' ? 'Un retard a été enregistré pour votre enfant.' : 'Une absence a été enregistrée pour votre enfant.',
         ], 'attendance');
+        $student->loadMissing('profile.user');
+        if ($student->profile?->user !== null) {
+            $notifications->send($student->profile->user, $attendance->enrollment->school, 'attendance', [
+                'type' => $attendance->status === 'late' ? 'student_late' : 'student_absence',
+                'attendance_id' => $attendance->getKey(), 'message' => 'Une présence a été enregistrée pour vous.',
+            ]);
+        }
     }
 }
