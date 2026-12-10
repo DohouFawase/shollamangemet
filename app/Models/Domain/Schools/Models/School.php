@@ -7,12 +7,14 @@ use App\Models\Domain\Classes\Models\SchoolRoom;
 use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Grades\Models\SchoolGradeSetting;
 use App\Models\Domain\Subjects\Models\Subject;
+use App\Models\Domain\Teachers\Models\TeacherProfile;
 use Database\Factories\Domain\Schools\Models\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable([
@@ -89,6 +91,11 @@ class School extends Model
     public function teachers(): HasMany
     {
         return $this->memberships()->whereHas('teacherProfile');
+    }
+
+    public function teacherProfiles(): HasManyThrough
+    {
+        return $this->hasManyThrough(TeacherProfile::class, SchoolMembership::class, 'school_id', 'school_membership_id', 'id', 'id');
     }
 
     public function schoolRooms(): HasMany

@@ -6,6 +6,7 @@ API REST Laravel pour une plateforme scolaire multi-établissements. Le dépôt 
 
 - [Dossier complet du backend](docs/BACKEND_HANDOFF.md) : architecture, inventaire réel des tables, relations, authentification, endpoints actifs, état des modules et prochaines priorités.
 - [Guide détaillé de test de l’API](docs/API_TEST_GUIDE.md) : seeders de démonstration, comptes, authentification JWT/Sanctum, parcours par module, exemples cURL et vérifications d’isolation.
+- [Guide de test du module enseignant](docs/TEACHER_API_TEST_GUIDE.md) : routes, permissions, jeu de démonstration, essais cURL et liens entre comptes, affectations et emplois du temps.
 - [Portails élève et parent](docs/architecture/student-parent-portals.md) : détails des comptes élèves, du modèle d'autorisations parent-enfant et des routes de portail.
 - [Carte des domaines](docs/architecture/README.md) et [entités](docs/architecture/entity-map.txt).
 

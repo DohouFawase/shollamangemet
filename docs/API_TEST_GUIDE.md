@@ -2,6 +2,8 @@
 
 Ce guide décrit comment charger le jeu de démonstration, s’authentifier et vérifier les principales fonctionnalités exposées par l’API v1. Les requêtes d’écriture modifient les données : utilisez une base locale de test, jamais la base de production.
 
+Pour les parcours enseignant détaillés, consultez le [guide de test du module enseignant](TEACHER_API_TEST_GUIDE.md).
+
 ## 1. Préparer l’environnement
 
 Depuis `schoolback/`, configurer `.env` pour une base locale, puis exécuter les migrations et les seeders :
