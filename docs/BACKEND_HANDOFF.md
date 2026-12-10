@@ -165,7 +165,7 @@ Enrollment ── Grades / Bulletins / Attendance / HomeworkSubmissions / Paymen
 SchoolClass ── Timetables ── TimetableSlots ── Subject
 ```
 
-Les lignes de profils enseignants et personnels ne sont actuellement pas reliées à `users` par les migrations. Il faut décider si ces profils sont globaux ou contextualisés par établissement avant de développer ces parcours.
+La table `staff_profiles` était un squelette vide, sans route active ni lecture/écriture métier; elle est supprimée par la migration `2026_12_10_160000_drop_unused_staff_profiles_table`. Les profils enseignants, eux, sont rattachés à une adhésion d’école dans `teacher_profiles`.
 
 ## 6. Rôles et autorisations
 
@@ -224,7 +224,8 @@ Outre le bloc d'authentification listé plus haut :
 | Années/classes/matières/notes/présences | Modèles, migrations et contrôleurs existent; routes CRUD métier absentes de `routes/v1/auth.php`; certaines tables sont encore incomplètes. |
 | Finance | Tables et contrôleurs existent; pas de routes CRUD métier dans le route group actuellement enregistré. |
 | Emploi du temps/devoirs/documents/notifications/exports | Schémas et contrôleurs partiels; la consultation du portail est implémentée pour une partie des ressources, les API de gestion générique restent à relier. |
-| Profils enseignants/personnel | Tables squelettes sans champs métier ni liaison compte/école en migration. |
+| Personnel administratif | Aucun module actif; la table vide `staff_profiles` est supprimée. |
+| Profils enseignants | Table et API de gestion actives, liées à une adhésion d’école. |
 
 Les données de notes, absences, frais, paiements et documents peuvent ainsi être consultées par les portails si elles existent; le backend ne fournit pas encore toutes les API d'administration/enseignant nécessaires pour les créer et les maintenir.
 
@@ -248,7 +249,7 @@ Avant une livraison, compléter les tests par :
 2. Définir les invariants des inscriptions (historique, inscription active, changement d'école) et les faire respecter en DB/services.
 3. Compléter le modèle des évaluations/périodes et les liens enseignant-classe-matière.
 4. Relier les routes CRUD aux contrôleurs existants avec Form Requests, Resources, Policies et filtres tenant.
-5. Ajouter les liens User + School aux profils enseignants/personnel.
+5. Définir un éventuel module personnel administratif avant de recréer une table dédiée.
 6. Compléter le schéma et les API finance avec règles de rapprochement des paiements, sommes et remboursements.
 7. Compléter notifications, préférences, files de rapports et suivi d'exports.
 8. Couvrir tous les modules par tests feature et lancer une suite MySQL de CI.
