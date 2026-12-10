@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\StudentSessionController;
+use App\Http\Controllers\Api\V1\Notifications\NotificationInboxController;
+use App\Http\Controllers\Api\V1\Notifications\NotificationPreferenceController;
 use App\Http\Controllers\Api\V1\Students\StudentAccountController;
 use App\Http\Controllers\Api\V1\Students\StudentController;
 use App\Http\Controllers\Api\V1\Students\StudentPortalController;
@@ -86,12 +88,23 @@ Route::prefix('v1')->group(function (): void {
                     Route::get('/journal', [StudentPortalController::class, 'journal']);
                     Route::get('/documents', [StudentPortalController::class, 'documents']);
                     Route::get('/documents/{documentId}/download', [StudentPortalController::class, 'downloadDocument']);
-                    Route::get('/notifications', [StudentPortalController::class, 'notifications']);
+                    Route::get('/notifications', [NotificationInboxController::class, 'index']);
+                    Route::get('/notifications/unread-count', [NotificationInboxController::class, 'unreadCount']);
+                    Route::patch('/notifications/read-all', [NotificationInboxController::class, 'markAllRead']);
+                    Route::patch('/notifications/{notificationId}/read', [NotificationInboxController::class, 'markRead']);
+                    Route::get('/notification-preferences', [NotificationPreferenceController::class, 'indexPortal']);
+                    Route::put('/notification-preferences/{notificationType}', [NotificationPreferenceController::class, 'updatePortal']);
                 });
             });
 
             Route::middleware('auth:sanctum')->prefix('/parent')->group(function (): void {
                 Route::post('/logout', [StudentSessionController::class, 'destroy']);
+                Route::get('/notifications', [NotificationInboxController::class, 'index']);
+                Route::get('/notifications/unread-count', [NotificationInboxController::class, 'unreadCount']);
+                Route::patch('/notifications/read-all', [NotificationInboxController::class, 'markAllRead']);
+                Route::patch('/notifications/{notificationId}/read', [NotificationInboxController::class, 'markRead']);
+                Route::get('/notification-preferences', [NotificationPreferenceController::class, 'indexPortal']);
+                Route::put('/notification-preferences/{notificationType}', [NotificationPreferenceController::class, 'updatePortal']);
             });
         });
 });

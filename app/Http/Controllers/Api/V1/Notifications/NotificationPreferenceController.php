@@ -14,17 +14,42 @@ class NotificationPreferenceController extends Controller
 {
     public function index(Request $request, School $school): JsonResponse
     {
-        $preferences = NotificationPreference::query()->where('school_id', $school->getKey())
-            ->where('user_id', $request->user()->getKey())->orderBy('notification_type')->get();
+        return $this->preferences($request, $school);
+    }
 
-        return response()->json(NotificationPreferenceResource::collection($preferences));
+    public function indexPortal(Request $request): JsonResponse
+    {
+        return $this->preferences($request, $this->currentSchool($request));
+    }
+
+    public function updatePortal(Request $request, string $notificationType): JsonResponse
+    {
+        return $this->savePreference($request, $this->currentSchool($request), $notificationType);
     }
 
     public function update(Request $request, School $school, string $notificationType): JsonResponse
     {
+        return $this->savePreference($request, $school, $notificationType);
+    }
+
+    private function preferences(Request $request, School $school): JsonResponse
+    {
+        $stored = NotificationPreference::query()->where('school_id', $school->getKey())
+            ->where('user_id', $request->user()->getKey())->get()->keyBy('notification_type');
+        $categories = collect(['attendance', 'grades', 'homework', 'finance', 'announcements'])
+            ->map(fn (string $category) => [
+                'notification_type' => $category,
+                'channels' => $stored->get($category)?->channels ?? ['internal'],
+            ]);
+
+        return response()->json(['supported_channels' => ['internal', 'email'], 'preferences' => $categories]);
+    }
+
+    private function savePreference(Request $request, School $school, string $notificationType): JsonResponse
+    {
         abort_unless(in_array($notificationType, ['attendance', 'grades', 'homework', 'finance', 'announcements'], true), 404);
         $data = $request->validate([
-            'channels' => ['required', 'array'],
+            'channels' => ['present', 'array'],
             'channels.*' => ['required', 'distinct', Rule::in(['internal', 'email'])],
         ]);
         $preference = NotificationPreference::query()->updateOrCreate(
@@ -33,5 +58,13 @@ class NotificationPreferenceController extends Controller
         );
 
         return response()->json(NotificationPreferenceResource::make($preference));
+    }
+
+    private function currentSchool(Request $request): School
+    {
+        $school = $request->attributes->get('current_school');
+        abort_unless($school instanceof School, 404);
+
+        return $school;
     }
 }

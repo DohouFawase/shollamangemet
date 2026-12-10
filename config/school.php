@@ -88,12 +88,12 @@ return [
             'timetables.view', 'timetables.manage', 'timetables.publish',
             'homework.view', 'homework.create', 'homework.update', 'homework.delete', 'homework.review',
             'documents.view', 'documents.manage', 'documents.validate',
-            'notifications.manage', 'reports.academic.view', 'reports.attendance.view',
+            'notifications.view', 'notifications.manage', 'reports.academic.view', 'reports.attendance.view',
             'reports.students.view', 'reports.teachers.view', 'reports.export',
             'teaching.assignments.view', 'teaching.assignments.manage', 'profile.view', 'profile.update',
         ],
         'Teacher' => [
-            'profile.view', 'profile.update', 'profile.password.update',
+            'profile.view', 'profile.update', 'profile.password.update', 'notifications.view',
             'classes.view', 'subjects.view', 'subjects.manage', 'students.view', 'enrollments.view',
             'grades.evaluations.view', 'grades.evaluations.create', 'grades.evaluations.update',
             'grades.evaluations.manage', 'grades.record', 'grades.view', 'grades.update',
@@ -109,7 +109,7 @@ return [
             'children.documents.view', 'documents.view', 'documents.download',
         ],
         'Accountant' => [
-            'profile.view', 'profile.update', 'students.view', 'parents.view',
+            'profile.view', 'profile.update', 'notifications.view', 'students.view', 'parents.view',
             'finance.fees.view', 'finance.fees.create', 'finance.fees.update', 'finance.fees.manage',
             'finance.payments.view', 'finance.payments.record', 'finance.payments.update', 'finance.payments.manage',
             'finance.payments.cancel',
@@ -118,7 +118,7 @@ return [
             'documents.view', 'documents.upload', 'documents.download',
         ],
         'Secretary' => [
-            'profile.view', 'profile.update', 'schools.view', 'memberships.view', 'users.view',
+            'profile.view', 'profile.update', 'notifications.view', 'schools.view', 'memberships.view', 'users.view',
             'students.view', 'students.create', 'students.update', 'students.manage',
             'parents.view', 'parents.create', 'parents.update', 'parents.manage',
             'teachers.view', 'teachers.create', 'staff.view',

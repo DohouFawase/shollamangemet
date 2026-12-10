@@ -12,7 +12,6 @@ use App\Models\Domain\Enrollments\Models\Enrollment;
 use App\Models\Domain\Homework\Models\Homework;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Subjects\Models\ClassSubject;
-use App\Notifications\ClassWorkPublishedNotification;
 use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -214,7 +213,7 @@ class HomeworkController extends Controller
         $homework->loadMissing(['schoolClass', 'subject']);
         $enrollments = Enrollment::query()->where('school_id', $homework->school_id)
             ->where('school_class_id', $homework->school_class_id)->where('status', 'active')
-            ->with('student.parentLinks.parentProfile.user')->get();
+            ->with(['student.parentLinks.parentProfile.user', 'student.profile.user'])->get();
         $data = [
             'type' => 'homework_published', 'school_id' => $homework->school_id, 'homework_id' => $homework->getKey(),
             'class_id' => $homework->school_class_id, 'subject' => $homework->subject?->name,
@@ -223,5 +222,7 @@ class HomeworkController extends Controller
         ];
         $links = $enrollments->pluck('student.parentLinks')->flatten(1);
         $notifications->notifyParents($links, $homework->school, 'homework', $data, 'homework');
+        $students = $enrollments->map(fn ($enrollment) => $enrollment->student?->profile?->user)->filter();
+        $notifications->notifyUsers($students, $homework->school, 'homework', $data);
     }
 }

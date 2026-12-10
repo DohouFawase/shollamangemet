@@ -14,7 +14,8 @@ use App\Models\Domain\Grades\Models\Grade;
 use App\Models\Domain\Grades\Models\GradeEnrollmentSummary;
 use App\Models\Domain\Grades\Models\SchoolGradeSetting;
 use App\Models\Domain\Schools\Models\School;
-use App\Models\Domain\Schools\Models\SchoolMembership;
+use App\Models\Domain\Subjects\ClassSubject;
+use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -91,7 +92,7 @@ class GradeController extends Controller
         return response()->json(status: 204);
     }
 
-    public function validateBatch(Request $request, School $school, string $academicYearId, string $examId): JsonResponse
+    public function validateBatch(Request $request, School $school, string $academicYearId, string $examId, NotificationService $notifications): JsonResponse
     {
         $evaluation = $this->evaluation($school, $academicYearId, $examId);
         $this->ensureEvaluationOpen($evaluation);
@@ -103,9 +104,28 @@ class GradeController extends Controller
         $grades = $evaluation->grades()->where('school_id', $school->getKey())->where('status', 'entered')
             ->when(isset($data['enrollment_ids']), fn ($query) => $query->whereIn('enrollment_id', $data['enrollment_ids']))->get();
         abort_if($grades->isEmpty(), 409, 'Aucune note en attente de validation.');
+        $evaluation->loadMissing(['subject', 'academicPeriod']);
         foreach ($grades as $grade) {
             $grade->update(['status' => 'validated', 'validated_by_user_id' => $request->user()->getKey(), 'validated_at' => now()]);
             $this->audit($school->getKey(), $grade, $grade->score, $grade->mark_status, $request->user()->getKey(), 'Validation des notes');
+            $grade->load('enrollment.student.parentLinks.parentProfile.user');
+            $student = $grade->enrollment?->student;
+            if ($student !== null) {
+                $notifications->notifyParents($student->parentLinks, $school, 'grades', [
+                    'type' => 'grade_published', 'grade_id' => $grade->getKey(),
+                    'evaluation_id' => $evaluation->getKey(), 'subject' => $evaluation->subject?->name,
+                    'period' => $evaluation->academicPeriod?->name,
+                    'message' => 'Une nouvelle note a été publiée pour votre enfant.',
+                ], 'grades');
+                $student->loadMissing('profile.user');
+                if ($student->profile?->user !== null) {
+                    $notifications->send($student->profile->user, $school, 'grades', [
+                        'type' => 'grade_published', 'grade_id' => $grade->getKey(),
+                        'evaluation_id' => $evaluation->getKey(), 'subject' => $evaluation->subject?->name,
+                        'message' => 'Une nouvelle note est disponible.',
+                    ]);
+                }
+            }
         }
 
         return response()->json(['validated_count' => $grades->count()]);
@@ -129,10 +149,10 @@ class GradeController extends Controller
             'period_id' => ['sometimes', 'nullable', 'uuid', Rule::exists('academic_periods', 'id')->where('school_id', $school->getKey())->where('academic_year_id', $year->getKey())],
         ]);
         if ($request->user()->hasRole('Teacher')) {
-            $hasAssignment = \App\Models\Domain\Subjects\ClassSubject::query()
+            $hasAssignment = ClassSubject::query()
                 ->where('school_id', $school->getKey())->where('school_class_id', $data['class_id'])
                 ->where('status', 'active')->whereHas('teacherMembership', fn ($query) => $query
-                    ->where('user_id', $request->user()->getKey())->where('status', 'active'))
+                ->where('user_id', $request->user()->getKey())->where('status', 'active'))
                 ->exists();
             abort_unless($hasAssignment, 403, 'Cette classe ne vous est pas affectée.');
         }
