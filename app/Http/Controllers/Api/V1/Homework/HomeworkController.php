@@ -13,6 +13,7 @@ use App\Models\Domain\Homework\Models\Homework;
 use App\Models\Domain\Schools\Models\School;
 use App\Models\Domain\Subjects\Models\ClassSubject;
 use App\Notifications\ClassWorkPublishedNotification;
+use App\Support\Notifications\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -48,7 +49,7 @@ class HomeworkController extends Controller
         return response()->json(HomeworkResource::make($homework));
     }
 
-    public function store(StoreHomeworkRequest $request, School $school): JsonResponse
+    public function store(StoreHomeworkRequest $request, School $school, NotificationService $notifications): JsonResponse
     {
         $data = $request->validated();
         $classSubject = $this->ensureClassSubject($school, $data['school_class_id'], $data['subject_id']);
@@ -60,13 +61,13 @@ class HomeworkController extends Controller
             'created_by_user_id' => $request->user()->getKey(),
         ]);
         if ($status === 'published') {
-            $this->notifyClassParents($homework->load(['schoolClass', 'subject']));
+            $this->notifyClassParents($homework->load(['schoolClass', 'subject']), $notifications);
         }
 
         return response()->json(HomeworkResource::make($homework->load(['schoolClass', 'subject', 'attachments'])), 201);
     }
 
-    public function update(UpdateHomeworkRequest $request, School $school, string $homeworkId): JsonResponse
+    public function update(UpdateHomeworkRequest $request, School $school, string $homeworkId, NotificationService $notifications): JsonResponse
     {
         $homework = $this->schoolHomework($school)->findOrFail($homeworkId);
         $this->ensureTeacherCanAccess($request, $homework);
@@ -84,7 +85,7 @@ class HomeworkController extends Controller
         }
         $homework->update($data);
         if ($status === 'published' && ! $wasPublished) {
-            $this->notifyClassParents($homework->load(['schoolClass', 'subject']));
+            $this->notifyClassParents($homework->load(['schoolClass', 'subject']), $notifications);
         }
 
         return response()->json(HomeworkResource::make($homework->refresh()->load(['schoolClass', 'subject', 'attachments'])));
@@ -208,26 +209,19 @@ class HomeworkController extends Controller
         }
     }
 
-    private function notifyClassParents(Homework $homework): void
+    private function notifyClassParents(Homework $homework, NotificationService $notifications): void
     {
         $homework->loadMissing(['schoolClass', 'subject']);
         $enrollments = Enrollment::query()->where('school_id', $homework->school_id)
             ->where('school_class_id', $homework->school_class_id)->where('status', 'active')
             ->with('student.parentLinks.parentProfile.user')->get();
-        $notification = new ClassWorkPublishedNotification([
+        $data = [
             'type' => 'homework_published', 'school_id' => $homework->school_id, 'homework_id' => $homework->getKey(),
             'class_id' => $homework->school_class_id, 'subject' => $homework->subject?->name,
             'title' => $homework->title, 'due_at' => $homework->due_at?->toIso8601String(),
             'message' => 'Un nouveau devoir est disponible pour la classe de votre enfant.',
-        ]);
-        $notified = [];
-        foreach ($enrollments->pluck('student.parentLinks')->flatten(1)->where('status', 'active') as $link) {
-            $profile = $link->parentProfile;
-            $user = $profile?->user;
-            if ($profile?->portal_enabled && $user && $link->allows('homework', $homework->school_id) && ! isset($notified[$user->getKey()])) {
-                $user->notify($notification);
-                $notified[$user->getKey()] = true;
-            }
-        }
+        ];
+        $links = $enrollments->pluck('student.parentLinks')->flatten(1);
+        $notifications->notifyParents($links, $homework->school, 'homework', $data, 'homework');
     }
 }
