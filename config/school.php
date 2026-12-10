@@ -87,7 +87,7 @@ return [
             'attendance.view', 'attendance.record', 'attendance.manage', 'attendance.update', 'attendance.justify', 'attendance.validate',
             'timetables.view', 'timetables.manage', 'timetables.publish',
             'homework.view', 'homework.create', 'homework.update', 'homework.delete', 'homework.review',
-            'documents.view', 'documents.manage', 'documents.validate',
+            'documents.view', 'documents.create', 'documents.upload', 'documents.download', 'documents.update', 'documents.delete', 'documents.manage', 'documents.validate',
             'notifications.view', 'notifications.manage', 'reports.academic.view', 'reports.attendance.view',
             'reports.students.view', 'reports.teachers.view', 'reports.export',
             'teaching.assignments.view', 'teaching.assignments.manage', 'profile.view', 'profile.update',
@@ -99,7 +99,7 @@ return [
             'grades.evaluations.manage', 'grades.record', 'grades.view', 'grades.update',
             'bulletins.view', 'attendance.view', 'attendance.record', 'attendance.update',
             'timetables.view', 'homework.view', 'homework.create', 'homework.update',
-            'homework.review', 'homework.grade', 'documents.view', 'documents.upload',
+            'homework.review', 'homework.grade', 'documents.view', 'documents.create', 'documents.upload', 'documents.download',
             'reports.academic.view', 'teaching.assignments.view',
         ],
         'Parent' => [
@@ -115,7 +115,7 @@ return [
             'finance.payments.cancel',
             'finance.payments.receipts.view', 'finance.payments.receipts.generate',
             'finance.reports.view', 'finance.reports.export', 'reports.finance.view', 'reports.export',
-            'documents.view', 'documents.upload', 'documents.download',
+            'documents.view', 'documents.create', 'documents.upload', 'documents.download',
         ],
         'Secretary' => [
             'profile.view', 'profile.update', 'notifications.view', 'schools.view', 'memberships.view', 'users.view',
@@ -125,7 +125,7 @@ return [
             'academics.years.view', 'academics.periods.view', 'classes.view', 'subjects.view',
             'enrollments.view', 'enrollments.create', 'enrollments.manage', 'enrollments.validate',
             'homework.view', 'homework.create', 'homework.update', 'homework.delete', 'homework.review',
-            'attendance.view', 'attendance.record', 'attendance.justify', 'attendance.validate', 'documents.view', 'documents.upload', 'documents.download', 'documents.manage',
+            'attendance.view', 'attendance.record', 'attendance.justify', 'attendance.validate', 'documents.view', 'documents.create', 'documents.upload', 'documents.update', 'documents.delete', 'documents.download', 'documents.manage',
             'reports.academic.view', 'reports.export',
         ],
         'Student' => [
