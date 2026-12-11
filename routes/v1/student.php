@@ -65,6 +65,7 @@ Route::prefix('v1')->group(function (): void {
     Route::domain('{schoolSlug}.'.config('school.tenant_base_domain'))
         ->middleware('school.subdomain')
         ->group(function (): void {
+            Route::post('/student/login', [StudentSessionController::class, 'store'])->middleware('throttle:student-auth');
 
             Route::middleware('auth:sanctum')->prefix('/student')->group(function (): void {
                 Route::put('/password', [StudentSessionController::class, 'updatePassword']);

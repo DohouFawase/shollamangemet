@@ -24,6 +24,7 @@ final readonly class CreateSchoolAction
             $school = $this->schools->create([
                 'name' => $data->name,
                 'slug' => $data->slug,
+                'school_type' => $data->schoolType,
             ]);
 
             $this->schools->createMembership([

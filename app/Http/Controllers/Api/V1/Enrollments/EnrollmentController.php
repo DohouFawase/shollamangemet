@@ -54,14 +54,16 @@ class EnrollmentController extends Controller
         $this->authorize('create', Enrollment::class);
         $data = $request->validated();
         $student = Student::query()->findOrFail($data['student_id']);
-        $year = AcademicYear::query()->where('school_id', $school->getKey())->findOrFail($data['academic_year_id']);
-        abort_if($year->status === 'closed', 409, 'L’année scolaire est clôturée.');
+        $year = isset($data['academic_year_id'])
+            ? AcademicYear::query()->where('school_id', $school->getKey())->findOrFail($data['academic_year_id'])
+            : null;
+        abort_if($year?->status === 'closed', 409, 'L’année scolaire est clôturée.');
         $identifier = $data['student_identifier'] ?? StudentIdentifier::query()->where('school_id', $school->id)
             ->where('student_id', $student->id)->value('identifier') ?? $this->generateStudentIdentifier($school);
         $enrollment = DB::transaction(function () use ($data, $school, $student, $identifier, $request, $year): Enrollment {
             Student::query()->whereKey($student->getKey())->lockForUpdate()->firstOrFail();
             abort_if($this->schoolEnrollments($school)->where('student_id', $student->getKey())
-                ->where('academic_year_id', $data['academic_year_id'])->whereNotIn('status', ['rejected', 'withdrawn'])->exists(),
+                ->where('academic_year_id', $data['academic_year_id'] ?? null)->whereNotIn('status', ['rejected', 'withdrawn'])->exists(),
                 409, 'Une inscription existe déjà pour cet élève et cette année scolaire.');
 
             $schoolClass = null;
@@ -255,10 +257,12 @@ class EnrollmentController extends Controller
         return $identifier;
     }
 
-    private function generateEnrollmentNumber(School $school, AcademicYear $year): string
+    private function generateEnrollmentNumber(School $school, ?AcademicYear $year): string
     {
+        $startYear = $year?->starts_on?->format('Y') ?? now()->format('Y');
+        $endYear = $year?->ends_on?->format('Y') ?? $startYear;
         do {
-            $number = 'INS-'.$year->starts_on->format('Y').'-'.$year->ends_on->format('Y').'-'.Str::upper(Str::random(8));
+            $number = 'INS-'.$startYear.'-'.$endYear.'-'.Str::upper(Str::random(8));
         } while (Enrollment::query()->where('school_id', $school->getKey())->where('enrollment_number', $number)->exists());
 
         return $number;

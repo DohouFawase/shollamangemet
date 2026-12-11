@@ -37,6 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(base_path('routes/v1/notifications.php'))
                 ->group(base_path('routes/v1/documents.php'));
 
+            Route::middleware('api')->prefix('api')->group(base_path('routes/v1/university.php'));
+
         },
     )
     ->withCommands([app_path('Console/Commands')])

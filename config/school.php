@@ -62,6 +62,8 @@ return [
         'teaching.assignments.view', 'teaching.assignments.create', 'teaching.assignments.update',
         'teaching.assignments.delete', 'teaching.assignments.manage',
         'profile.view', 'profile.update', 'profile.password.update',
+        'university.view', 'university.manage', 'university.results.record', 'university.results.validate',
+        'university.transcripts.issue', 'university.jury.manage', 'university.graduations.issue',
     ],
 
     'roles_with_all_school_permissions' => ['School Admin'],
@@ -69,6 +71,8 @@ return [
     'school_roles' => [
         'School Admin' => [],
         'Director' => [
+            'university.view', 'university.manage', 'university.results.validate', 'university.transcripts.issue',
+            'university.jury.manage', 'university.graduations.issue',
             'schools.view', 'schools.update', 'users.view',
             'memberships.view', 'memberships.manage',
             'students.view', 'students.create', 'students.update', 'students.manage',
@@ -93,6 +97,7 @@ return [
             'teaching.assignments.view', 'teaching.assignments.manage', 'profile.view', 'profile.update',
         ],
         'Teacher' => [
+            'university.view', 'university.results.record',
             'profile.view', 'profile.update', 'profile.password.update', 'notifications.view',
             'classes.view', 'subjects.view', 'subjects.manage', 'students.view', 'enrollments.view',
             'grades.evaluations.view', 'grades.evaluations.create', 'grades.evaluations.update',

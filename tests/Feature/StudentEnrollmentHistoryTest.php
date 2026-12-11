@@ -34,10 +34,11 @@ class StudentEnrollmentHistoryTest extends TestCase
         $firstAdmin = $this->schoolAdmin($first, 'first-admin@example.test');
         $secondAdmin = $this->schoolAdmin($second, 'second-admin@example.test');
 
-        $this->actingAs($secondAdmin, 'api')->postJson("/api/v1/schools/{$second->id}/enrollments", [
+        $enrollment = $this->actingAs($secondAdmin, 'api')->postJson("/api/v1/schools/{$second->id}/enrollments", [
             'student_id' => $student->id,
             'student_identifier' => 'NEW-901',
-        ])->assertCreated();
+        ])->assertCreated()->json();
+        $this->postJson("/api/v1/schools/{$second->id}/enrollments/{$enrollment['id']}/validate")->assertOk();
 
         $this->assertSame(1, $student->profile()->count());
         $this->assertSame(2, Enrollment::query()->where('student_id', $student->id)->count());
@@ -45,8 +46,9 @@ class StudentEnrollmentHistoryTest extends TestCase
             'identifier' => 'NEW-901', 'password' => 'password',
         ])->assertOk()->assertJsonPath('user.id', $user->id);
 
-        $this->actingAs($firstAdmin, 'api')->patchJson("/api/v1/schools/{$first->id}/enrollments/{$oldEnrollment->id}", [
-            'status' => 'transferred',
+        $this->actingAs($firstAdmin, 'api')->postJson("/api/v1/schools/{$first->id}/enrollments/{$oldEnrollment->id}/transfer", [
+            'destination_school' => $second->name,
+            'reason' => 'Transfert vers un autre établissement.',
         ])->assertOk();
 
         $this->postJson('http://history-first.localhost/api/v1/student/login', [

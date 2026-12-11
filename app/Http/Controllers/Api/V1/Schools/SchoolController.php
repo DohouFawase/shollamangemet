@@ -32,7 +32,7 @@ class SchoolController extends Controller
         /** @var User $owner */
         $owner = $request->user();
         $data = $request->validated();
-        $school = $action->handle(new CreateSchoolData($data['name'], $data['slug']), $owner);
+        $school = $action->handle(new CreateSchoolData($data['name'], $data['slug'], $data['school_type'] ?? null), $owner);
 
         return response()->json(SchoolResource::make($school), 201);
     }

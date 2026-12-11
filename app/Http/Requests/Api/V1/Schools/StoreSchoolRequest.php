@@ -25,6 +25,7 @@ class StoreSchoolRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'alpha_dash', 'max:100', Rule::unique('schools', 'slug')],
+            'school_type' => ['sometimes', 'nullable', 'string', Rule::in(['primary', 'secondary', 'university', 'higher_institute'])],
         ];
     }
 }
